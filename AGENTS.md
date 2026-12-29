@@ -4,7 +4,7 @@ An LV2 plugin for guitar pedals: it plays parametric NAM models, where one model
 
 It is a modified copy of Mike Oliphant's `neural-amp-modeler-lv2`, with his history underneath. It is a separate plugin: players can have both on one board.
 
-**Status: draft. It runs on a Pi 5 pi-Stomp. It has not been released, or tried on a Pi 4.** Update this and `README.md` when that changes.
+**Status: draft. It runs on Pi 5 and Pi 3A+ pi-Stomps. It has not been released, or tried on a Pi 4.** Update this and `README.md` when that changes.
 
 | Neighbour | Role | Source |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ python3 art/make_artwork.py <mod-ui>/html/fonts/comforta/Comfortaa-Light.ttf
 python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; needs Google Chrome on macOS
 ```
 
-`tests/together.cpp` loads several NAM plugins into one process, as mod-host does. Build and run it on Linux with the stock plugin and this one, in both orders, before installing a new build on a pedal; its first lines say how. The preview uses made-up models and does not load the plugin.
+`tests/together.cpp` loads several NAM plugins into one process, as mod-host does. Build and run it on Linux with the stock plugin and this one, in both orders, before installing a new build on a pedal; its first lines say how. `tests/on_pedal.py` then checks the sample board on the pedal, with real audio and a dropout count. The preview uses made-up models and does not load the plugin.
 
 ## Where things live
 
@@ -42,8 +42,9 @@ python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; 
 
 ## To do
 
+- Pick a faster kernel on a Pi 3 (Cortex-A53). The engine uses generic NEON there. On a Pi 3A+, forcing `NAM_A2_PLANAR_ISA=a76` cut the 5153's dropouts from 81 to 6 over six snapshot changes; `a72` was faster for Lite. The choice is made in the engine's `a2_planar.h`, so it belongs upstream.
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
-- Measure CPU on a Pi 4. On a Pi 5 at 64 frames, the 5153 model takes 5% of a block holding still and 7% with every knob sweeping.
+- Measure CPU on a Pi 4. On a Pi 5 at 64 frames, the 5153 model takes 5% of a block holding still and 7% with every knob sweeping. On a Pi 3A+ at 256 frames, Full takes about 54% and 79%, and Lite 9% and 20%, so a Pi 3 needs Lite.
 - Show the model's knob names on pi-Stomp's LCD, which still says "Control 1".
 - Give `.pnam` its own file type in mod-ui.
 - Rework the GitHub workflows, which still follow upstream's releases.

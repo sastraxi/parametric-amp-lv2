@@ -1,8 +1,8 @@
 """Builds a pedalboard with one snapshot per setting: input -> [overdrive ->] amp -> British 1960A cab -> outputs.
 
-Usage: python3 tools/make_sample_board.py <output folder> "<snapshot name>|<amp model>|Gain=7,Low=4[|<overdrive model>|Gain=3]" ...
+Usage: python3 tools/make_sample_board.py [--lite] <output folder> "<snapshot name>|<amp model>|Gain=7,Low=4[|<overdrive model>|Gain=3]" ...
 
-Knobs you leave out stay at the model's default. Switches take a position name: Bright=On.
+--lite uses the small size of models that have one, as a Pi 3 needs. Knobs you leave out stay at the model's default. Switches take a position name: Bright=On.
 Writes "models/", to go in the pedal's NAM Models folder, and "Parametric_Amps.pedalboard".
 """
 import json
@@ -35,8 +35,13 @@ def controls(path: pathlib.Path) -> list[dict]:
     params = model.get("config", {}).get("params")
     if not params:
         sys.exit(f"{path.name}: not a parametric model")
-    if model.get("extensions", {}).get("linear_volume") or any("options" in p for p in params):
-        sys.exit(f"{path.name}: Linear Volume and reordered switches are not handled here yet")
+    if model.get("extensions", {}).get("linear_volume"):
+        sys.exit(f"{path.name}: Linear Volume is not handled here yet")
+    for p in params:
+        if "options" in p:  # newer files give each position its place on the switch
+            options = sorted(p["options"], key=lambda o: o["index_sw"])
+            p["enum_names"] = [o["name"] for o in options]
+            p["default"] = [o["value"] for o in options].index(p["default"])
     return sorted(params, key=lambda p: p.get("index", 0))[:8]
 
 
@@ -79,6 +84,8 @@ def block(name: str, uri: str, number: int, x: int, audio: tuple[str, str], port
 
 
 def main() -> None:
+    lite = "--lite" in sys.argv
+    sys.argv = [a for a in sys.argv if a != "--lite"]
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     out = pathlib.Path(sys.argv[1])
@@ -95,7 +102,7 @@ def main() -> None:
         source = pathlib.Path(file).expanduser()
         installed = source.stem + ".nam"  # mod-ui does not list .pnam files yet
         shutil.copyfile(source, models / installed)
-        return installed, {"input_level": 0.0, "output_level": 0.0, "quality_scale": 1.0, **knobs(source, settings)}
+        return installed, {"input_level": 0.0, "output_level": 0.0, "quality_scale": 0.0 if lite else 1.0, **knobs(source, settings)}
 
     def state(model: tuple[str, dict[str, float]], bypassed: bool = False) -> dict:
         return {**common, "bypassed": bypassed, "ports": model[1], "parameters": {f"{AMP}#model": [ON_PEDAL + model[0], "p"]}}
