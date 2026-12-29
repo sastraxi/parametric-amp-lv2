@@ -28,7 +28,7 @@ python3 art/make_artwork.py <mod-ui>/html/fonts/comforta/Comfortaa-Light.ttf
 python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; needs Google Chrome on macOS
 ```
 
-`tests/together.cpp` loads several NAM plugins into one process, as mod-host does. Build and run it on Linux with the stock plugin and this one, in both orders, before installing a new build on a pedal; its first lines say how. `tests/on_pedal.py` then checks the sample board on the pedal, with real audio and a dropout count. The preview uses made-up models and does not load the plugin.
+`tests/together.cpp` loads several NAM plugins into one process, as mod-host does. Build and run it on Linux with the stock plugin and this one, in both orders, before installing a new build on a pedal; its first lines say how. The preview uses made-up models and does not load the plugin.
 
 `tests/engine_bench.cpp` (configure with `-DBUILD_ENGINE_BENCH=ON`) times the engine alone, reads the CPU's counters, and saves the output so two kernels can be compared with `cmp`. On a Pi 3A+ at 256 frames, Full takes 24% of a block holding still and 32% sweeping, and Lite 5% and 8%. Compare cycles, not microseconds: a Pi 3A+ slows down at 60 °C.
 
