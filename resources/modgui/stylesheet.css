@@ -155,6 +155,9 @@
     background:url(/resources/well-small.png{{{ns}}}) center center / 52px 52px no-repeat;
 }
 .mod-pedal-parametric-amp .nam-model-knob-image {
+    /* above mod-ui's drag handle (20), below the open model list (30) */
+    position:relative;
+    z-index:21;
     width:56px;
     height:56px;
     margin:-2px;
