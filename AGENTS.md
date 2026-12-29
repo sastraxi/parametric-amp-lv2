@@ -4,7 +4,7 @@ An LV2 plugin for guitar pedals: it plays parametric NAM models, where one model
 
 It is a modified copy of Mike Oliphant's `neural-amp-modeler-lv2`, with his history underneath. It is a separate plugin: players can have both on one board.
 
-**Status: draft. It has never been compiled or run.** The to-do list is in `README.md`. Update both when that changes.
+**Status: draft. It has never been compiled or run.** Update this and `README.md` when that changes.
 
 | Neighbour | Role | Source |
 | --- | --- | --- |
@@ -39,6 +39,15 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 | `resources/*.ttl.in` | What hosts read: ports, properties, plugin ID. CMake fills them in |
 | `resources/modgui/` | The pedal in mod-ui. `script.js` names the knobs |
 | `art/` | Generates the pedal images from `art/original/` |
+
+## To do
+
+- Publish the model's control list as JSON in the `#controls` property. Until then `script.js` hides all eight knobs.
+- Switch Full/Lite on the worker thread. The engine does not support switching while audio runs.
+- Handle 96 kHz. The engine does not correct the sample rate of parametric models.
+- Measure CPU on a Pi 4 and a Pi 5.
+- Give `.pnam` its own file type in mod-ui.
+- Rework the GitHub workflows, which still follow upstream's releases.
 
 ## Agent behaviour
 
