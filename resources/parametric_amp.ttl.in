@@ -27,15 +27,15 @@
 
 <@NAM_LV2_ID@>
 	a lv2:Plugin, lv2:SimulatorPlugin, doap:Project;
-	doap:name "Neural Amp Modeler";
+	doap:name "Parametric Amp";
 	lv2:project <@NAM_LV2_ID@>;
 	lv2:minorVersion @PROJECT_VERSION_MINOR@;
 	lv2:microVersion @PROJECT_VERSION_PATCH@;
 	doap:license <http://opensource.org/licenses/gpl-3-0>;
 
 	doap:maintainer [
-		foaf:name "Mike Oliphant";
-		foaf:homepage <http://github.com/mikeoliphant>;
+		foaf:name "TreeFallSound";
+		foaf:homepage <https://github.com/TreeFallSound>;
 	];
 
 	lv2:requiredFeature urid:map, work:schedule;
@@ -44,7 +44,8 @@
 	opts:supportedOption <http://lv2plug.in/ns/ext/buf-size#maxBlockLength>;
 
 	rdfs:comment """
-LV2 plugin for neural network machine learning guitar amplifier simulation models
+Plays parametric NAM models (.pnam): one capture with the real knobs and switches of the amp.
+Based on neural-amp-modeler-lv2 by Mike Oliphant.
 
 Models supported:
   Neural Amp Modeler (NAM): https://github.com/sdatkinson/neural-amp-modeler

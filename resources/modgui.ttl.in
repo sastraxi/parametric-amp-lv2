@@ -1,15 +1,14 @@
 @prefix modgui: <http://moddevices.com/ns/modgui#>.
 @prefix lv2:    <http://lv2plug.in/ns/lv2core#>.
 
-<http://github.com/mikeoliphant/neural-amp-modeler-lv2>
+<@NAM_LV2_ID@>
     modgui:gui [
         modgui:resourcesDirectory <modgui>;
-        modgui:iconTemplate <modgui/icon-nam.html>;
-        modgui:stylesheet <modgui/stylesheet-nam.css>;
-        modgui:javascript <modgui/script-nam.js>;
-        modgui:screenshot <modgui/screenshot-nam.png>;
-        modgui:thumbnail <modgui/thumbnail-nam.png>;
-        modgui:discussionURL <https://forum.mod.audio/t/neural-amp-modeler/10112> ;
+        modgui:iconTemplate <modgui/icon.html>;
+        modgui:stylesheet <modgui/stylesheet.css>;
+        modgui:javascript <modgui/script.js>;
+        modgui:screenshot <modgui/screenshot.png>;
+        modgui:thumbnail <modgui/thumbnail.png>;
         modgui:port [
             lv2:index 0;
             lv2:symbol "input_level";

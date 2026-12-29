@@ -36,7 +36,7 @@ jobs:
         native_arch: [ON, OFF]
     runs-on: ubuntu-22.04
     env:
-      ARCHIVE_NAME: neural_amp_modeler_lv2_linux_x64${{ matrix.native_arch == 'ON' && 'v3' || '' }}.tgz
+      ARCHIVE_NAME: parametric_amp_lv2_linux_x64${{ matrix.native_arch == 'ON' && 'v3' || '' }}.tgz
     steps:
     - uses: actions/checkout@v3.3.0
       with:
@@ -58,7 +58,7 @@ jobs:
 
     - name: Add LV2 Archive
       working-directory: ${{github.workspace}}/build
-      run: tar -czf ${{ env.ARCHIVE_NAME }} neural_amp_modeler.lv2
+      run: tar -czf ${{ env.ARCHIVE_NAME }} parametric_amp.lv2
       
     - name: Upload Plugin Asset
       uses: actions/upload-release-asset@v1
@@ -80,7 +80,7 @@ jobs:
     container: 
       image: ghcr.io/tttapa/docker-arm-cross-toolchain:aarch64-rpi3-linux-gnu-gcc16
     env:
-      ARCHIVE_NAME: neural_amp_modeler_lv2_${{ matrix.native_arch }}.tgz
+      ARCHIVE_NAME: parametric_amp_lv2_${{ matrix.native_arch }}.tgz
     steps:
     - uses: actions/checkout@v3.3.0
       with:
@@ -96,7 +96,7 @@ jobs:
 
     - name: Add LV2 Archive
       working-directory: ${{github.workspace}}/build
-      run: tar -czf ${{ env.ARCHIVE_NAME }} neural_amp_modeler.lv2
+      run: tar -czf ${{ env.ARCHIVE_NAME }} parametric_amp.lv2
       
     - name: Upload Plugin Asset
       uses: actions/upload-release-asset@v1
@@ -116,7 +116,7 @@ jobs:
         native_arch: [ON, OFF]
     runs-on: windows-latest
     env:
-      ARCHIVE_NAME: neural_amp_modeler_lv2_win_x64${{ matrix.native_arch == 'ON' && 'v3' || '' }}.zip
+      ARCHIVE_NAME: parametric_amp_lv2_win_x64${{ matrix.native_arch == 'ON' && 'v3' || '' }}.zip
     steps:
     - uses: actions/checkout@v3.3.0
       with:
@@ -129,7 +129,7 @@ jobs:
         cmake --build . --config=release -j4
 
     - name: Add LV2 Archive
-      run: Compress-Archive -Path ${{github.workspace}}\build\neural_amp_modeler.lv2 -Destination ${{ env.ARCHIVE_NAME }}
+      run: Compress-Archive -Path ${{github.workspace}}\build\parametric_amp.lv2 -Destination ${{ env.ARCHIVE_NAME }}
       
     - name: Upload Plugin Asset
       uses: actions/upload-release-asset@v1

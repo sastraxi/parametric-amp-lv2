@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(NeuralAmpModelerLv2 VERSION 0.2.5)
+project(ParametricAmpLv2 VERSION 0.1.0)
 
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 set(LIB_INSTALL_DIR ${CMAKE_INSTALL_PREFIX}/lib CACHE PATH "The library install dir (default: lib)")
@@ -19,32 +19,34 @@ else()
 	message(FATAL_ERROR "Unrecognized Platform!")
 endif()
 
-set(NAM_LV2_ID http://github.com/mikeoliphant/neural-amp-modeler-lv2)
+# Saved pedalboards refer to this ID: never change it after a release.
+set(NAM_LV2_ID https://github.com/TreeFallSound/parametric-amp-lv2)
+add_compile_definitions(PLUGIN_URI="${NAM_LV2_ID}")
 
 add_subdirectory(src)
 
 
-# create neural_amp_modeler.lv2
+# create parametric_amp.lv2
 add_custom_target(copy_binaries ALL
-	${CMAKE_COMMAND} -E copy "$<TARGET_FILE:neural_amp_modeler>" neural_amp_modeler.lv2/
-	DEPENDS neural_amp_modeler
+	${CMAKE_COMMAND} -E copy "$<TARGET_FILE:parametric_amp>" parametric_amp.lv2/
+	DEPENDS parametric_amp
 )
 
-file(COPY resources/modgui.ttl DESTINATION neural_amp_modeler.lv2)
-file(COPY resources/modgui DESTINATION neural_amp_modeler.lv2)
+file(COPY resources/modgui DESTINATION parametric_amp.lv2)
 
-configure_file(resources/manifest.ttl.in neural_amp_modeler.lv2/manifest.ttl)
-configure_file(resources/neural_amp_modeler.ttl.in neural_amp_modeler.lv2/neural_amp_modeler.ttl)
+configure_file(resources/modgui.ttl.in parametric_amp.lv2/modgui.ttl)
+configure_file(resources/manifest.ttl.in parametric_amp.lv2/manifest.ttl)
+configure_file(resources/parametric_amp.ttl.in parametric_amp.lv2/parametric_amp.ttl)
 
-install (DIRECTORY ${CMAKE_BINARY_DIR}/neural_amp_modeler.lv2
+install (DIRECTORY ${CMAKE_BINARY_DIR}/parametric_amp.lv2
        DESTINATION ${LIB_INSTALL_DIR}/lv2
 )
 
 set(CPACK_GENERATOR "DEB")
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "oliphant@nostatic.org>")
-set(CPACK_PACKAGE_VENDOR "Mike Oliphant")
-set(CPACK_PACKAGE_DESCRIPTION "Neural Amp Modeler LV2 plugin implementation")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Neural Amp Modeler LV2 plugin")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "TreeFallSound")
+set(CPACK_PACKAGE_VENDOR "TreeFallSound")
+set(CPACK_PACKAGE_DESCRIPTION "LV2 plugin that plays parametric NAM models")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Parametric Amp LV2 plugin")
 set(CPACK_DEBIAN_PACKAGE_SECTION sound)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION TRUE)

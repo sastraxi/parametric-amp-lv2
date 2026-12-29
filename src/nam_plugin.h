@@ -24,8 +24,7 @@
 #include <NeuralAudio/NeuralModel.h>
 #include <NeuralAudio/ParametricModel.h>
 
-#define PlUGIN_URI "http://github.com/mikeoliphant/neural-amp-modeler-lv2"
-#define MODEL_URI PlUGIN_URI "#model"
+#define MODEL_URI PLUGIN_URI "#model"
 
 namespace NAM {
 	static constexpr unsigned int MAX_FILE_NAME = 1024;

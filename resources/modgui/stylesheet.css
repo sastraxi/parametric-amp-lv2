@@ -1,11 +1,11 @@
-/* nam */
+/* parametric amp */
 
 @import url(/fonts/nexa/stylesheet.css);
 @import url(/fonts/questrial/stylesheet.css);
 
 /* = CONTAINER
 ================================================ */
-.mod-pedal-nam {
+.mod-pedal-parametric-amp {
     background-position:center center;
     background-repeat:no-repeat;
     /* background image is 1121 × 792*/
@@ -19,7 +19,7 @@
 
 /* = BYPASS
 ================================================ */
-.mod-pedal-nam .mod-footswitch {
+.mod-pedal-parametric-amp .mod-footswitch {
     background-image:url(/resources/bypass_on.png{{{ns}}});
     background-position:center center;
     background-repeat:no-repeat;
@@ -31,13 +31,13 @@
     cursor:pointer;
     position:absolute;
 }
-.mod-pedal-nam .mod-footswitch.on {
+.mod-pedal-parametric-amp .mod-footswitch.on {
     background-image:url(/resources/bypass_off.png{{{ns}}});
 }
 
 /* = KNOBS
 ================================================ */
-.mod-pedal-nam .mod-control-group {
+.mod-pedal-parametric-amp .mod-control-group {
     z-index:30;
     position:relative;
     margin:0px;
@@ -45,36 +45,36 @@
     display:inline;
 }
 
-.mod-pedal-nam .group1 {
+.mod-pedal-parametric-amp .group1 {
     top:86px;
     left:22px;
 }
 
-.mod-pedal-nam .group2 {
+.mod-pedal-parametric-amp .group2 {
     top:107px;
     left:78px;
 }
 
-.mod-pedal-nam .mod-control-group .mod-knob .mod-knob-title {
+.mod-pedal-parametric-amp .mod-control-group .mod-knob .mod-knob-title {
     text-align: center;
     color:white;
 }
 
-.mod-pedal-nam .mod-control-group .mod-knob {
+.mod-pedal-parametric-amp .mod-control-group .mod-knob {
     overflow:hidden;
     position:relative;
     display:inline-block;
 }
 
-.mod-pedal-nam .mod-control-group .mod-knob:first-child {
+.mod-pedal-parametric-amp .mod-control-group .mod-knob:first-child {
     margin-left: 0px;
 }
 
-.mod-pedal-nam .mod-control-group .mod-knob:last-child {
+.mod-pedal-parametric-amp .mod-control-group .mod-knob:last-child {
     margin-left: 315px;
 }
 
-.mod-pedal-nam .mod-control-group .mod-knob .mod-knob-image {
+.mod-pedal-parametric-amp .mod-control-group .mod-knob .mod-knob-image {
     background-image:url(/resources/knob.png{{{ns}}});
     background-position:left center;
     background-repeat:no-repeat;
@@ -84,14 +84,14 @@
     cursor:pointer;
 }
 
-.mod-pedal-nam .mod-enumerated {
+.mod-pedal-parametric-amp .mod-enumerated {
     position: relative;
     font-weight: bold;
     cursor: pointer;
     color: white;
 }
 
-.mod-pedal-nam .mod-enumerated .mod-enumerated-selected {
+.mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-selected {
     padding-left: 5px;
     overflow: hidden;
     white-space: nowrap;
@@ -102,7 +102,7 @@
 }
 
 /* THE LIST OF OPTIONS */
-.mod-pedal-nam .mod-enumerated .mod-enumerated-list {
+.mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-list {
     background: black;
     display: none;
     overflow: auto;
@@ -113,25 +113,25 @@
     border: 2px solid #333;
 }
 
-.mod-pedal-nam .mod-enumerated .mod-enumerated-list > div {
+.mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-list > div {
     padding: 3px 5px;
 }
 
-.mod-pedal-nam .mod-enumerated .mod-enumerated-list > div.selected {
+.mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-list > div.selected {
     background: #333;
 }
 
-.mod-pedal-nam .mod-enumerated .mod-enumerated-list > div:hover {
+.mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-list > div:hover {
     background: #222;
 }
 
-.mod-pedal-nam .mod-enumerated .mod-enumerated-list > div.selected:hover {
+.mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-list > div.selected:hover {
     background: #555;
 }
 
 /* = MODEL CONTROLS: the loaded model's own knobs and switches
 ================================================ */
-.mod-pedal-nam .nam-model-controls {
+.mod-pedal-parametric-amp .nam-model-controls {
     position:absolute;
     top:276px;
     left:22px;
@@ -140,20 +140,20 @@
     grid-template-columns:repeat(4, 129px);
     grid-auto-rows:51px;
 }
-.mod-pedal-nam .nam-model-control {
+.mod-pedal-parametric-amp .nam-model-control {
     display:flex;
     align-items:center;
 }
-.mod-pedal-nam .nam-model-control.unused {
+.mod-pedal-parametric-amp .nam-model-control.unused {
     visibility:hidden;
 }
-.mod-pedal-nam .nam-model-knob {
+.mod-pedal-parametric-amp .nam-model-knob {
     flex:none;
     width:52px;
     height:52px;
     background:url(/resources/well-small.png{{{ns}}}) center center / 52px 52px no-repeat;
 }
-.mod-pedal-nam .nam-model-knob-image {
+.mod-pedal-parametric-amp .nam-model-knob-image {
     width:56px;
     height:56px;
     margin:-2px;
@@ -163,13 +163,13 @@
     background-size:2800px 56px;
     cursor:pointer;
 }
-.mod-pedal-nam .nam-model-text {
+.mod-pedal-parametric-amp .nam-model-text {
     min-width:0;
     margin-left:1px;
     font-size:12px;
     line-height:13px;
 }
-.mod-pedal-nam .nam-model-name {
+.mod-pedal-parametric-amp .nam-model-name {
     /* long names take a second line */
     display:-webkit-box;
     -webkit-box-orient:vertical;
@@ -178,7 +178,7 @@
     overflow-wrap:anywhere;
     color:#bdb8b2;
 }
-.mod-pedal-nam .nam-model-value {
+.mod-pedal-parametric-amp .nam-model-value {
     overflow:hidden;
     white-space:nowrap;
     text-overflow:ellipsis;
