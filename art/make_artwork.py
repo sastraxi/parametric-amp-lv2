@@ -6,7 +6,7 @@ Needs Pillow and numpy.
 import pathlib
 import sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent
 src, dst, font = str(HERE / "original"), str(HERE.parent / "resources/modgui"), sys.argv[1]
 HUE = 30 / 360          # amber; the original accents are blue, about 217 degrees
@@ -66,29 +66,46 @@ rehue(Image.fromarray(w, "RGBA").resize((104, 104), Image.LANCZOS)).save(dst + "
 K = Image.open(src + "/knob.png")
 rehue(K).save(dst + "/knob.png")
 rehue(K, lambda s: np.where(s > .3, s * KNOB_S / .66, s * .6), lambda s, v: np.where(s > .3, v * KNOB_V / .9, v * .95)).save(dst + "/knob-small.png")
-for n in ("bypass_on", "bypass_off"): rehue(Image.open(f"{src}/{n}.png")).save(f"{dst}/{n}.png")
 
-# Full/Lite switch: a black recess lit like the plate's, the bypass switch's cap, the small knobs' highlight.
-def size_switch(on, w=60, h=32, q=8):
-    def pill(inset, dy=0):
-        m = Image.new("L", (w * q, h * q), 0)
-        ImageDraw.Draw(m).rounded_rectangle((inset * q, (inset + dy) * q, (w - inset) * q - 1, (h - inset + dy) * q - 1), h * q // 2, fill=255)
-        return m.resize((w, h), Image.LANCZOS)
-    im = Image.new("RGBA", (w, h))
-    def lay(colour, mask):
-        layer = Image.new("RGBA", (w, h), colour); layer.putalpha(mask); im.alpha_composite(layer)
-    lay((92, 94, 100, 255), pill(1, 1)); lay((0, 0, 0, 255), pill(1))
-    if on: lay((137, 170, 224, 255), pill(4))
-    d = h - 8; cap = Image.open(src + "/bypass_on.png").convert("RGBA").crop((48, 10, 76, 38)).resize((d, d), Image.LANCZOS)
-    cap = cap.convert("RGB").getchannel("R").convert("RGBA")  # red alone drops the coloured rim
-    m = Image.new("L", (d * q, d * q), 0); ImageDraw.Draw(m).ellipse((0, 0, d * q - 1, d * q - 1), fill=255); cap.putalpha(m.resize((d, d), Image.LANCZOS))
-    if not on: cap = Image.merge("RGBA", (*Image.eval(cap.convert("RGB"), lambda v: min(255, int(v * 1.25))).split(), cap.getchannel("A")))
-    im.alpha_composite(cap, (w - d - 4 if on else 4, 4))
-    return im
-for n, on in (("size-full", True), ("size-lite", False)): rehue(size_switch(on)).save(f"{dst}/{n}.png")
+# Switches. The bevel, rim and ball gap belong to the plate they are set into, so they are the same
+# number of pixels whatever the size of the switch. Measured from the original bypass switch.
+BEVEL, RIM, GAP = 5, 2.8, 2.1
+def switch(size, pad, canvas, colour):
+    """size: the pill with its rim; pad: its left and top; all in CSS pixels. colour None means off."""
+    k, q = 2, 4; s = k * q; w, h = canvas[0] * s, canvas[1] * s
+    x0, y0, x1, y1 = pad[0] * s, pad[1] * s, (pad[0] + size[0]) * s, (pad[1] + size[1]) * s
+    def pill(inset):
+        m = Image.new("L", (w, h), 0); i = inset * s
+        ImageDraw.Draw(m).rounded_rectangle((x0 + i, y0 + i, x1 - i - 1, y1 - i - 1), (y1 - y0) / 2 - i, fill=255); return m
+    def soft(m, d, r):
+        return np.asarray(ImageChops.offset(m, int(d * s), int(d * s)).filter(ImageFilter.GaussianBlur(r * s))) / 255.
+    body, inner = pill(0), pill(RIM); B1, I1 = np.asarray(body) / 255., np.asarray(inner) / 255.
+    r = size[1] / 2 - RIM - GAP; cy = pad[1] + size[1] / 2; cx = pad[0] + (size[0] - size[1] / 2 if colour else size[1] / 2)
+    ball = Image.new("L", (w, h), 0); ImageDraw.Draw(ball).ellipse(((cx - r) * s, (cy - r) * s, (cx + r) * s - 1, (cy + r) * s - 1), fill=255); O1 = np.asarray(ball) / 255.
+    rgb, alpha = np.zeros((h, w, 3)), np.zeros((h, w))
+    def lay(c, a):
+        nonlocal rgb, alpha
+        out = a + alpha * (1 - a); c = np.broadcast_to(np.asarray(c, float), rgb.shape)
+        rgb = (c * a[..., None] + rgb * (alpha * (1 - a))[..., None]) / np.maximum(out, 1e-6)[..., None]; alpha = out
+    lay((255,) * 3, np.clip(soft(body, -BEVEL / 2, 1.2) - B1, 0, 1) * .12)
+    lay((0,) * 3, np.clip(soft(body, BEVEL / 2, 1.2) - B1, 0, 1) * .22)
+    lay((26, 28, 30), np.clip(B1 - I1, 0, 1))
+    if colour:
+        lay(colour, I1)
+    else:
+        lay((0,) * 3, I1 * (1 - soft(inner, BEVEL / 2, 1.2)) * .25)
+        lay((255,) * 3, I1 * (1 - soft(inner, -BEVEL / 2, 1.2)) * .12)
+    lay((0,) * 3, np.clip(soft(ball, 1.2, .8), 0, 1) * I1 * .7)
+    yy, xx = np.mgrid[0:h, 0:w]; t = np.clip((((xx / s - cx) + (yy / s - cy)) / (2 * r) + .75) / 1.2, 0, 1); t = 1 - (1 - t) ** 2
+    lay(np.array((108, 112, 115.)) * (1 - t)[..., None] + np.array((25, 27, 29.)) * t[..., None], O1)
+    im = Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype("uint8"), "RGBA")
+    return rehue(im.convert("RGBa").resize((canvas[0] * k, canvas[1] * k), Image.LANCZOS).convert("RGBA"))
+BIG, SMALL = ((72.8, 37), (5, 7), (82, 47)), ((34, 20), (6, 6), (46, 32))
+for n, geometry, colour in (("bypass_on", BIG, (77, 135, 229)), ("bypass_off", BIG, None), ("size-full", SMALL, (137, 170, 224)), ("size-lite", SMALL, None)):
+    switch(*geometry, colour).save(f"{dst}/{n}.png")
 
 # Laid over the end of the model row to shorten the name window, so the switch gets the icon's margins.
-SHORTEN = 34
+SHORTEN = 43
 row = Image.open(dst + "/background.png"); end = row.crop((945, 446, 992, 518)); plain = row.crop((992, 446, 992 + SHORTEN, 518))
 row.paste(plain, (992 - SHORTEN, 446)); row.paste(end, (945 - SHORTEN, 446))
 row.crop((897, 446, 997, 518)).save(dst + "/row-end.png")

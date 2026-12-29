@@ -201,26 +201,28 @@
     display:none;
 }
 .mod-pedal-parametric-amp .mod-enumerated.short .mod-enumerated-selected {
-    width:380px;
+    width:376px;
 }
 .mod-pedal-parametric-amp .nam-model-size {
     position:absolute;
-    top:11px;
-    left:38px;
-    width:58px;
-    height:16px;
-    line-height:16px;
+    top:3px;
+    left:27px;
+    width:68px;
+    height:32px;
+    line-height:32px;
     font-size:12px;
     color:#bdb8b2;
     cursor:pointer;
-    background:url(/resources/size-lite.png{{{ns}}}) left center / 30px 16px no-repeat;
+    background:url(/resources/size-lite.png{{{ns}}}) left center / 46px 32px no-repeat;
 }
 .mod-pedal-parametric-amp .nam-model-size.on {
     background-image:url(/resources/size-full.png{{{ns}}});
 }
 .mod-pedal-parametric-amp .nam-model-size:after {
     content:"Lite";
-    margin-left:35px;
+    position:relative;
+    top:1px;  /* neither word has a descender, so centre the capitals */
+    margin-left:46px;
 }
 .mod-pedal-parametric-amp .nam-model-size.on:after {
     content:"Full";
