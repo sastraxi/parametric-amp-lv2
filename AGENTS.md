@@ -42,7 +42,7 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 
 ## To do
 
-- Publish the model's control list as JSON in the `#controls` property. Until then `script.js` hides all eight knobs.
+- Publish the model's controls, and whether it holds both sizes, as JSON in the `#controls` property (format in `script.js`). Until then the pedal hides all eight knobs and the Full/Lite switch.
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
 - Measure CPU on a Pi 4 and a Pi 5.
 - Give `.pnam` its own file type in mod-ui.

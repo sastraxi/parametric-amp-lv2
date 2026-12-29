@@ -18,11 +18,12 @@ body{{background:#3a3a3a!important;margin:0;overflow:hidden}} .slot{{position:ab
 var tpl={json.dumps((D/'icon.html').read_text())}, js=eval('('+{json.dumps((D/'script.js').read_text())}+')'), cases={json.dumps(cases)}
 cases.forEach(function(c,n){{
  var icon=$('<div class="slot mod-pedal">').css('top',30+n*430).html(Mustache.render(tpl,{{controls:[{{name:'Input Lvl',symbol:'input_level'}},{{name:'Output Lvl',symbol:'output_level'}}],effect:{{parameters:[{{path:true,uri:'m',files:[]}}],ports:{{audio:{{input:[],output:[]}}}}}}}})).appendTo('body')
+ icon.find('.nam-model-size').addClass(n?'off':'on')
  icon.find('.mod-enumerated-selected').text(c[0]); icon.find('.mod-footswitch').addClass('off')
  icon.find('.mod-knob-image').css('background-position',-25*100+'px 0')
  var data={{}}, ev=function(e){{e.data=data;e.icon=icon;js(e)}}
  ev({{type:'start',ports:[],parameters:[]}})
- ev({{type:'change',uri:'x#controls',value:JSON.stringify(c[1])}})
+ ev({{type:'change',uri:'x#controls',value:JSON.stringify({{resizable:n==0||n==1,controls:c[1]}})}})
  c[2].forEach(function(v,i){{ev({{type:'change',symbol:'control_'+(i+1),value:v}});icon.find('[mod-port-symbol=control_'+(i+1)+']').css('background-position',-Math.round(v*49)*56+'px 0')}})
 }})</script>"""
 (O/"t.html").write_text(html)

@@ -67,3 +67,22 @@ K = Image.open(src + "/knob.png")
 rehue(K).save(dst + "/knob.png")
 rehue(K, lambda s: np.where(s > .3, s * KNOB_S / .66, s * .6), lambda s, v: np.where(s > .3, v * KNOB_V / .9, v * .95)).save(dst + "/knob-small.png")
 for n in ("bypass_on", "bypass_off"): rehue(Image.open(f"{src}/{n}.png")).save(f"{dst}/{n}.png")
+
+# Full/Lite switch: a black recess lit like the plate's, the bypass switch's cap, the small knobs' highlight.
+def size_switch(on, w=60, h=32, q=8):
+    def pill(inset, dy=0):
+        m = Image.new("L", (w * q, h * q), 0)
+        ImageDraw.Draw(m).rounded_rectangle((inset * q, (inset + dy) * q, (w - inset) * q - 1, (h - inset + dy) * q - 1), h * q // 2, fill=255)
+        return m.resize((w, h), Image.LANCZOS)
+    im = Image.new("RGBA", (w, h))
+    def lay(colour, mask):
+        layer = Image.new("RGBA", (w, h), colour); layer.putalpha(mask); im.alpha_composite(layer)
+    lay((92, 94, 100, 255), pill(1, 1)); lay((0, 0, 0, 255), pill(1))
+    if on: lay((137, 170, 224, 255), pill(4))
+    d = h - 8; cap = Image.open(src + "/bypass_on.png").convert("RGBA").crop((48, 10, 76, 38)).resize((d, d), Image.LANCZOS)
+    cap = cap.convert("RGB").getchannel("R").convert("RGBA")  # red alone drops the coloured rim
+    m = Image.new("L", (d * q, d * q), 0); ImageDraw.Draw(m).ellipse((0, 0, d * q - 1, d * q - 1), fill=255); cap.putalpha(m.resize((d, d), Image.LANCZOS))
+    if not on: cap = Image.merge("RGBA", (*Image.eval(cap.convert("RGB"), lambda v: min(255, int(v * 1.25))).split(), cap.getchannel("A")))
+    im.alpha_composite(cap, (w - d - 4 if on else 4, 4))
+    return im
+for n, on in (("size-full", True), ("size-lite", False)): rehue(size_switch(on)).save(f"{dst}/{n}.png")

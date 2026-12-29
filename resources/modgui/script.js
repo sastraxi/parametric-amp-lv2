@@ -1,6 +1,6 @@
 function (event) {
-    // Names, ranges and switch positions of the loaded model, as JSON:
-    // [{"name": "Gain", "min": 0, "max": 10}, {"name": "Bright", "positions": ["Off", "On"]}]
+    // The plugin describes the loaded model as JSON. "resizable" means it holds both Full and Lite.
+    // {"resizable": true, "controls": [{"name": "Gain", "min": 0, "max": 10}, {"name": "Bright", "positions": ["Off", "On"]}]}
     var data = event.data
 
     function show(i) {
@@ -19,7 +19,10 @@ function (event) {
 
     function set(item) {
         if (item.uri && /#controls$/.test(item.uri)) {
-            try { data.specs = JSON.parse(item.value) || [] } catch (e) { data.specs = [] }
+            var model = {}
+            try { model = JSON.parse(item.value) || {} } catch (e) {}
+            data.specs = model.controls || []
+            event.icon.find('.nam-model-size').toggleClass('unused', !model.resizable)
             for (var i = 0; i < 8; i++) show(i)
         } else if (item.symbol && item.symbol.indexOf('control_') === 0) {
             var index = parseInt(item.symbol.substr(8)) - 1

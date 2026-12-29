@@ -89,6 +89,7 @@
     font-weight: bold;
     cursor: pointer;
     color: white;
+    width: 405px;
 }
 
 .mod-pedal-parametric-amp .mod-enumerated .mod-enumerated-selected {
@@ -183,4 +184,33 @@
     white-space:nowrap;
     text-overflow:ellipsis;
     color:#918b84;
+}
+
+/* = MODEL SIZE: only for models that hold both Full and Lite
+================================================ */
+.mod-pedal-parametric-amp .nam-model-size {
+    position:absolute;
+    z-index:31;
+    top:234px;
+    left:491px;
+    width:58px;
+    height:16px;
+    line-height:16px;
+    font-size:12px;
+    color:#bdb8b2;
+    cursor:pointer;
+    background:url(/resources/size-lite.png{{{ns}}}) left center / 30px 16px no-repeat;
+}
+.mod-pedal-parametric-amp .nam-model-size.on {
+    background-image:url(/resources/size-full.png{{{ns}}});
+}
+.mod-pedal-parametric-amp .nam-model-size:after {
+    content:"Lite";
+    margin-left:35px;
+}
+.mod-pedal-parametric-amp .nam-model-size.on:after {
+    content:"Full";
+}
+.mod-pedal-parametric-amp .nam-model-size.unused {
+    display:none;
 }
