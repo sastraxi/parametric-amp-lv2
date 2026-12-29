@@ -3,5 +3,5 @@
 	url = https://github.com/lv2/lv2
 [submodule "deps/NeuralAudio"]
 	path = deps/NeuralAudio
-	url = https://github.com/DLC86/NeuralAudio-PNAM.git
+	url = https://github.com/sastraxi/NeuralAudio-PNAM.git
 	ignore = dirty

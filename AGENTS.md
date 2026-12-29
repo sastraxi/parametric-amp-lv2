@@ -8,7 +8,7 @@ It is a modified copy of Mike Oliphant's `neural-amp-modeler-lv2`, with his hist
 
 | Neighbour | Role | Source |
 | --- | --- | --- |
-| NeuralAudio-PNAM | The engine: loads models, computes weights, runs the network. Submodule, pinned to a commit | `DLC86/NeuralAudio-PNAM` |
+| NeuralAudio-PNAM | The engine: loads models, computes weights, runs the network. Submodule, pinned to a commit | `sastraxi/NeuralAudio-PNAM`, branch `a53-kernel`; a fork of `DLC86/NeuralAudio-PNAM` |
 | neural-amp-modeler-lv2 | What this is based on; the `upstream` remote | `mikeoliphant/neural-amp-modeler-lv2` |
 | ParaNAM Trainer | Makes the `.pnam` files; defines the format | `DLC86/ParaNAM-Trainer` |
 | mod-host | Loads the plugin; runs its audio and worker threads | `TreeFallSound/mod-host` |
@@ -45,7 +45,7 @@ python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; 
 
 ## To do
 
-- Publish our forks of the engine and NAM Core (branch `a53-kernel` in both submodules), point `.gitmodules` at them, and offer the changes to DLC86. Until then a fresh clone cannot fetch the pinned commits.
+- Offer the `a53-kernel` branches of our engine and NAM Core forks to DLC86, and go back to his repos if he takes them.
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
 - Measure CPU on a Pi 4, and again on a Pi 5: the smaller history buffers are only measured on a Pi 3A+. Before them, the 5153 model took 5% of a 64-frame block on a Pi 5 holding still and 7% with every knob sweeping.
 - Show the model's knob names on pi-Stomp's LCD, which still says "Control 1".
