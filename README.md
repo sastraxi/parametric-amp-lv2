@@ -1,27 +1,30 @@
 # Parametric Amp
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+#### An LV2 plugin that plays parametric NAM models: one model, with the real knobs and switches of the amp
 
-An LV2 plugin that plays parametric NAM models (`.pnam`): one model with the real knobs and switches of the amp. Built for pi-Stomp.
+![The Parametric Amp pedal](resources/modgui/screenshot.png)
 
-It is a modified version of Mike Oliphant's [neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2), running on DLC86's parametric engine, [NeuralAudio-PNAM](https://github.com/DLC86/NeuralAudio-PNAM). It is a separate plugin with its own ID, and installs alongside the original. It is not an official Neural Amp Modeler release.
+Made for [pi-Stomp](https://github.com/TreeFallSound/pi-stomp), the DIY multi-effects stompbox.
 
-**Status: draft. It has never been compiled or run.**
+**This is a draft. It has never been compiled or run.**
 
-## How it works
+## What it does
+An ordinary NAM model captures an amp at one setting. A parametric model (`.pnam`) is trained on many settings, so you can turn its Gain or Treble as you would on the amp. You can make one with [ParaNAM Trainer](https://github.com/DLC86/ParaNAM-Trainer).
 
-- `control_1` to `control_8` run from 0 to 1. The plugin maps each one to the range or switch positions of the model's control at that place. Controls past the eighth stay at the model's default.
-- When a knob moves, the worker thread computes the new weights. The audio thread only copies them in, and the engine glides to them over about 100 ms.
-- The web UI reads the model's control names, ranges and positions as JSON from the `#controls` property.
+The plugin has eight generic knobs, which take on the names, ranges and switch positions of the model you load. Controls past the eighth stay at the model's default. When you turn a knob, the sound glides to the new setting over about 100 ms.
 
-## To do
+It is a separate plugin from Neural Amp Modeler, and the two can be installed side by side.
 
-- Publish `#controls` from the plugin. Until then the web UI hides all eight knobs.
-- Change Full/Lite on the worker thread. The engine does not support changing it during audio.
-- Handle 96 kHz: the engine does not correct the sample rate of parametric models.
-- Measure CPU on a Pi 4 and a Pi 5 while sweeping a knob.
-- Give `.pnam` its own file type in mod-ui.
-- Update the GitHub workflows, which still follow the original plugin's releases.
+## Still to do
+* Send the model's control names to the web UI. Until then, it hides all eight knobs
+* Switch between Full and Lite safely while playing
+* Support 96 kHz. For now, parametric models only sound right at the rate they were trained at, usually 48 kHz
+* Measure CPU on a Pi 4 and a Pi 5
+* Give `.pnam` files their own type in mod-ui
+* Update the GitHub workflows, which still follow the original plugin's releases
 
-## Build
+## Building
+You need CMake, a C++20 compiler and Python 3.
 
 ```bash
 git submodule update --init --recursive
@@ -29,12 +32,18 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-CMake needs Python 3: the engine patches its NAM Core submodule while configuring. The plugin ends up in `build/parametric_amp.lv2`.
+The plugin ends up in `build/parametric_amp.lv2`.
 
-## Artwork
+## Changing the artwork
+`art/make_artwork.py` generates the pedal images from the originals in `art/original`. The hue is one number at the top. It needs Pillow, numpy and the Comfortaa Light font, which mod-ui ships:
 
-`art/make_artwork.py` generates the pedal images from `art/original`; the hue is one number at the top. `art/render_preview.py` renders the pedal in headless Chrome with made-up models. Add `--screenshots` to refresh the plugin's screenshot and thumbnail.
+```bash
+python3 art/make_artwork.py <mod-ui>/html/fonts/comforta/Comfortaa-Light.ttf
+```
 
-## Licence
+To see the result with made-up models, run `python3 art/render_preview.py <mod-ui>`. It needs Google Chrome on macOS. Add `--screenshots` to update the plugin's own screenshot and thumbnail.
 
-GPL-3.0, like the plugin it is based on. See [LICENCE.md](LICENCE.md) and [CREDITS.md](CREDITS.md).
+## License
+This project is licensed under GPL-3.0. See `LICENCE.md` for the full license text and `CREDITS.md` for everyone whose work it includes.
+
+It is a modified version of [neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2) by Mike Oliphant, and runs on [NeuralAudio-PNAM](https://github.com/DLC86/NeuralAudio-PNAM) by DLC86. It is not an official Neural Amp Modeler release.

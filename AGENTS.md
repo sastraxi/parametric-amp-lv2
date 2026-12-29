@@ -1,0 +1,82 @@
+# Parametric Amp
+
+An LV2 plugin for guitar pedals: it plays parametric NAM models, where one model carries the real knobs and switches of the amp. C++ that runs inside mod-host on a Raspberry Pi 4 or 5, plus the pedal the player sees in mod-ui.
+
+It is a modified copy of Mike Oliphant's `neural-amp-modeler-lv2`, with his history underneath. It is a separate plugin: players can have both on one board.
+
+**Status: draft. It has never been compiled or run.** The to-do list is in `README.md`. Update both when that changes.
+
+| Neighbour | Role | Source |
+| --- | --- | --- |
+| NeuralAudio-PNAM | The engine: loads models, computes weights, runs the network. Submodule, pinned to a commit | `DLC86/NeuralAudio-PNAM` |
+| neural-amp-modeler-lv2 | What this is based on; the `upstream` remote | `mikeoliphant/neural-amp-modeler-lv2` |
+| ParaNAM Trainer | Makes the `.pnam` files; defines the format | `DLC86/ParaNAM-Trainer` |
+| mod-host | Loads the plugin; runs its audio and worker threads | `TreeFallSound/mod-host` |
+| mod-ui | Draws the pedal; saves boards and snapshots; lists model files | `TreeFallSound/mod-ui` |
+| pi-stomp | The pedal's own LCD and controls | `TreeFallSound/pi-stomp` |
+| pi-gen-pistomp | Builds the OS image and its packages | `TreeFallSound/pi-gen-pistomp` |
+
+If the cause is in a neighbour, say so instead of working around it here.
+
+## Commands
+
+```bash
+git submodule update --init --recursive          # first, and after the engine pin moves
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release   # needs Python 3
+cmake --build build                              # writes build/parametric_amp.lv2
+python3 art/make_artwork.py <mod-ui>/html/fonts/comforta/Comfortaa-Light.ttf
+python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; needs Google Chrome on macOS
+```
+
+There are no tests yet. The preview uses made-up models and does not load the plugin.
+
+## Where things live
+
+| Path | What |
+| --- | --- |
+| `src/nam_plugin.cpp` | Everything the plugin does: model loading, knobs, audio, saved state |
+| `src/nam_lv2.cpp` | LV2 entry points |
+| `resources/*.ttl.in` | What hosts read: ports, properties, plugin ID. CMake fills them in |
+| `resources/modgui/` | The pedal in mod-ui. `script.js` names the knobs |
+| `art/` | Generates the pedal images from `art/original/` |
+
+## Agent behaviour
+
+- **Stay consistent with the existing architecture.** Extend what's there before adding something new.
+- **When the design space is ambiguous, ask; don't guess.** Unwinding a guess costs far more than answering a question.
+- **Start from the player's experience**, not the code's.
+- **Keep the diff against upstream small.** We merge Mike's updates, so don't reformat or rename his code.
+
+### Rules
+
+- **The audio thread never allocates, locks, throws or does I/O.** That covers `process()` and `work_response()`. Loading, computing weights and freeing belong in `work()`.
+- **Use `PrepareControlValues` and `CommitPrepared`, never `SetControlValues`, once a model is playing.** The simple call can allocate and throw. `src/CMakeLists.txt` turns on the engine option they need.
+- **One weight update in flight at a time.** The worker and the audio thread share one buffer, and fast knob moves collapse to the latest position.
+- **The plugin ID is permanent once released.** Saved boards refer to it. It is set once, in `CMakeLists.txt`. The same goes for port symbols and `#model`; pi-stomp finds the loaded file by that ending.
+- **Port order in the TTL is the member order of `Ports`.** `connect_port` writes by index. Add ports at the end of both.
+- **Never reset knobs when a model loads.** Snapshots send knob values before the file, so a reset would wipe them. Only a player picking a file may do that.
+- **Styles in mod-ui are global.** Scope every rule under `.mod-pedal-parametric-amp`, or it will restyle other plugins.
+- **Don't edit generated images.** Change `art/make_artwork.py` and run it.
+- **Pin the engine to a commit.** The fork and the format change quickly. Read its diff before moving the pin.
+- **The engine patches its own NAM Core submodule when CMake configures.** Those changes are expected; don't commit them.
+- **CPU claims need a Pi.** Measure on a Pi 4 and a Pi 5 while sweeping a knob, which is the worst case.
+
+### Writing code here
+
+Match the file you're editing: its naming, its tabs, its purpose.
+
+**Comments must be earned, terse, and evergreen.** Write one only to state a constraint the code cannot show. Never narrate what the next line does or justify your change to the reviewer. If a comment explains *what*, delete it and fix the name instead.
+
+Same for prose: answer the question, skip the preamble. In Markdown, never wrap lines by hand: one paragraph or bullet per line.
+
+## Pull requests
+
+Under 250 words. Focus on motivation; don't restate the code.
+
+- `## Why`: the problem as the player or developer meets it, and why this approach.
+- `## Reviewers`: what to try on a pedal, what was and wasn't tested, and any risk the diff doesn't show.
+- Screenshots for any UI change.
+
+## Licence
+
+GPL-3.0, inherited from upstream. Keep existing copyright notices, and add anyone whose code or art you bring in to `CREDITS.md`.
