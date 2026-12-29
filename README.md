@@ -6,6 +6,13 @@ An LV2 plugin that plays parametric NAM models (`.pnam`): one model, with the re
 
 **Draft: it has never been compiled or run.** Its eight knobs take on the names and ranges of the model you load, but they stay hidden in the web UI until the plugin can send it those names.
 
+## Models to try
+
+- [5153 100W Blue](https://github.com/phillipmself/NamParametricPlugin/releases/tag/models-5153-v1): take the HyperWaveNet file
+- [Peavey VTM 60](https://www.tone3000.com/tones/peavey-vtm-60-pnam-129875) and [Behringer Centaur](https://www.tone3000.com/tones/behringer-centaur-overdrive-aka-zentara-paranam-110828) on TONE3000, under "Custom"
+
+Models based on A1, such as those from ParametricNAM, are not supported.
+
 ## Building
 
 You need CMake, a C++20 compiler and Python 3.

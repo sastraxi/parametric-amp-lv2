@@ -66,6 +66,8 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 - **Never reset knobs when a model loads.** Snapshots send knob values before the file, so a reset would wipe them. Only a player picking a file may do that.
 - **Styles in mod-ui are global.** Scope every rule under `.mod-pedal-parametric-amp`, or it will restyle other plugins.
 - **Don't edit generated images.** Change `art/make_artwork.py` and run it.
+- **No A1 parametric models.** Faverooo's ParametricNAM files are also called `.pnam`, but hold an A1 network (`"format": "pnam"`). The engine can play them; we refuse them on load.
+- **Never bundle models.** Link to them: their licences rarely allow redistribution.
 - **Pin the engine to a commit.** The fork and the format change quickly. Read its diff before moving the pin.
 - **The engine patches its own NAM Core submodule when CMake configures.** Those changes are expected; don't commit them.
 - **CPU claims need a Pi.** Measure on a Pi 4 and a Pi 5 while sweeping a knob, which is the worst case.

@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <utility>
 #include <cassert>
 
@@ -12,6 +14,12 @@
 #endif
 
 namespace NAM {
+	// ParametricNAM files share the .pnam extension but wrap an A1 network, which we don't support.
+	static bool is_a1_parametric(const nlohmann::json& model)
+	{
+		return model.is_object() && model.contains("format") && model["format"] == "pnam";
+	}
+
 	Plugin::Plugin()
 	{
 		// prevent allocations on the audio thread
@@ -132,7 +140,14 @@ namespace NAM {
 					{
 						lv2_log_trace(&nam->logger, "Staging model change: `%s`\n", msg->path);
 
-						model = nam->loader.CreateFromFile(msg->path);
+						const std::filesystem::path path = msg->path;
+						std::ifstream file(path, std::ifstream::binary);
+						auto json = nlohmann::json::parse(file);
+
+						if (is_a1_parametric(json))
+							lv2_log_error(&nam->logger, "A1 parametric models are not supported\n");
+						else
+							model = nam->loader.CreateFromJson(json, path.extension());
 					}
 
 					if (model != nullptr)
