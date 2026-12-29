@@ -30,21 +30,24 @@ python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; 
 
 `tests/together.cpp` loads several NAM plugins into one process, as mod-host does. Build and run it on Linux with the stock plugin and this one, in both orders, before installing a new build on a pedal; its first lines say how. `tests/on_pedal.py` then checks the sample board on the pedal, with real audio and a dropout count. The preview uses made-up models and does not load the plugin.
 
+`tests/engine_bench.cpp` (configure with `-DBUILD_ENGINE_BENCH=ON`) times the engine alone, reads the CPU's counters, and saves the output so two kernels can be compared with `cmp`. On a Pi 3A+ at 256 frames, Full takes 24% of a block holding still and 32% sweeping, and Lite 5% and 8%. Compare cycles, not microseconds: a Pi 3A+ slows down at 60 °C.
+
 ## Where things live
 
 | Path | What |
 | --- | --- |
 | `src/nam_plugin.cpp` | Everything the plugin does: model loading, knobs, audio, saved state |
 | `src/nam_lv2.cpp` | LV2 entry points |
+| `deps/NeuralAudio/deps/NeuralAmpModelerCore/tools/a53_kernel.py` | Generates the Pi 3 kernels; its docstring says what the CPU can and cannot do at once |
 | `resources/*.ttl.in` | What hosts read: ports, properties, plugin ID. CMake fills them in |
 | `resources/modgui/` | The pedal in mod-ui. `script.js` names the knobs |
 | `art/` | Generates the pedal images from `art/original/` |
 
 ## To do
 
-- Pick a faster kernel on a Pi 3 (Cortex-A53). The engine uses generic NEON there. On a Pi 3A+, forcing `NAM_A2_PLANAR_ISA=a76` cut the 5153's dropouts from 81 to 6 over six snapshot changes; `a72` was faster for Lite. The choice is made in the engine's `a2_planar.h`, so it belongs upstream.
+- Publish our forks of the engine and NAM Core (branch `a53-kernel` in both submodules), point `.gitmodules` at them, and offer the changes to DLC86. Until then a fresh clone cannot fetch the pinned commits.
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
-- Measure CPU on a Pi 4. On a Pi 5 at 64 frames, the 5153 model takes 5% of a block holding still and 7% with every knob sweeping. On a Pi 3A+ at 256 frames, Full takes about 54% and 79%, and Lite 9% and 20%, so a Pi 3 needs Lite.
+- Measure CPU on a Pi 4, and again on a Pi 5: the smaller history buffers are only measured on a Pi 3A+. Before them, the 5153 model took 5% of a 64-frame block on a Pi 5 holding still and 7% with every knob sweeping.
 - Show the model's knob names on pi-Stomp's LCD, which still says "Control 1".
 - Give `.pnam` its own file type in mod-ui.
 - Rework the GitHub workflows, which still follow upstream's releases.
@@ -72,6 +75,7 @@ python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; 
 - **Never bundle models.** Link to them: their licences rarely allow redistribution.
 - **Pin the engine to a commit.** The fork and the format change quickly. Read its diff before moving the pin.
 - **The engine patches its own NAM Core submodule when CMake configures.** Those changes are expected; don't commit them.
+- **Kernel changes are bit-identical unless agreed otherwise.** Check with `engine_bench` against the previous build, still and sweeping, Full and Lite.
 - **CPU claims need a Pi.** Measure on a Pi 4 and a Pi 5 while sweeping a knob, which is the worst case.
 
 ### Writing code here

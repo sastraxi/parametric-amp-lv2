@@ -84,3 +84,11 @@ set_target_properties(parametric_amp
 if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
 	target_compile_definitions(parametric_amp PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
+
+option(BUILD_ENGINE_BENCH "Build tests/engine_bench.cpp" OFF)
+
+if (BUILD_ENGINE_BENCH)
+	add_executable(engine_bench ../tests/engine_bench.cpp)
+	target_include_directories(engine_bench PRIVATE ../deps/NeuralAudio ../deps/NeuralAudio/deps/json)
+	target_link_libraries(engine_bench PRIVATE NeuralAudio)
+endif()
