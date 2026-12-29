@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <random>
@@ -93,10 +94,14 @@ namespace NAM {
 		NeuralAudio::NeuralModelLoader loader;
 		NeuralAudio::NeuralModel* currentModel = nullptr;
 		std::string currentModelPath;
+		std::atomic<int> loadsPending = 0;
 		NeuralAudio::ParametricModel* parametric = nullptr; // currentModel, when it has knobs
 		NeuralAudio::PreparedControls* prepared = nullptr;
 		std::array<float, MAX_CONTROLS> sentKnobs = {};
 		bool prepareInFlight = false;
+
+		bool schedule_load(const LV2LoadModelMsg& msg);
+		void update_model_size();
 
 		std::array<float, MAX_CONTROLS> read_knobs() const;
 		static std::vector<float> to_model_values(const NeuralAudio::ParametricModel& model, const std::array<float, MAX_CONTROLS>& knobs);

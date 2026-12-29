@@ -236,6 +236,8 @@ namespace NAM {
 		auto msg = static_cast<const LV2SwitchModelMsg*>(data);
 		auto nam = static_cast<NAM::Plugin*>(instance);
 
+		nam->loadsPending--;
+
 		// prepare reply for deleting old model
 		LV2FreeModelMsg reply = { kWorkTypeFree, nam->currentModel, nam->prepared };
 
@@ -274,6 +276,31 @@ namespace NAM {
 		maxBufferSize = size;
 
 		loader.SetDefaultMaxAudioBufferSize(size);
+	}
+
+	bool Plugin::schedule_load(const LV2LoadModelMsg& msg)
+	{
+		// Count it first: the worker can finish before schedule_work returns.
+		loadsPending++;
+		if (schedule->schedule_work(schedule->handle, sizeof(msg), &msg) == LV2_WORKER_SUCCESS)
+			return true;
+		loadsPending--;
+		return false;
+	}
+
+	// The engine can't change size while audio runs, so load the model again at the new size.
+	// The old one plays until then. Waiting for other loads keeps this from undoing a newer one.
+	void Plugin::update_model_size()
+	{
+		const float size = *(ports.quality_scale) >= 0.5f ? 1.0f : 0.0f;
+		loader.SetDefaultQualityScaleFactor(size);
+
+		if (!currentModel || !currentModel->HasQualityScaling() || currentModel->GetQualityScaleFactor() == size || loadsPending > 0)
+			return;
+
+		LV2LoadModelMsg msg = { kWorkTypeLoad, {} };
+		memcpy(msg.path, currentModelPath.c_str(), currentModelPath.length() + 1);
+		schedule_load(msg);
 	}
 
 	std::array<float, MAX_CONTROLS> Plugin::read_knobs() const
@@ -320,11 +347,8 @@ namespace NAM {
 		lv2_atom_forge_set_buffer(&atom_forge, (uint8_t*)ports.notify, ports.notify->atom.size);
 		lv2_atom_forge_sequence_head(&atom_forge, &sequence_frame, uris.units_frame);
 
-		if (*(ports.quality_scale) != loader.GetDefaultQualityScaleFactor())
-		{
-			// Do this before checking the model path parameter so we make sure to set the quality first
-			loader.SetDefaultQualityScaleFactor(*(ports.quality_scale));
-		}
+		// Do this before checking the model path parameter so we make sure to set the quality first
+		update_model_size();
 
 		LV2_ATOM_SEQUENCE_FOREACH(ports.control, event)
 		{
@@ -352,7 +376,7 @@ namespace NAM {
 					{
 						LV2LoadModelMsg msg = { kWorkTypeLoad, {} };
 						memcpy(msg.path, file_path + 1, file_path->size);
-						schedule->schedule_work(schedule->handle, sizeof(msg), &msg);
+						schedule_load(msg);
 					}
 				}
 			}
@@ -364,11 +388,6 @@ namespace NAM {
 
 		if (currentModel != nullptr)
 		{
-			if (*(ports.quality_scale) != currentModel->GetQualityScaleFactor())
-			{
-				currentModel->SetQualityScaleFactor(*(ports.quality_scale));
-			}
-
 			modelInputAdjustmentDB = currentModel->GetRecommendedInputDBAdjustment();
 
 #ifdef SMART_BYPASS_ENABLED
@@ -617,7 +636,7 @@ namespace NAM {
 		if (result == LV2_STATE_SUCCESS)
 		{
 			// Schedule model to be loaded by the provided worker
-			nam->schedule->schedule_work(nam->schedule->handle, sizeof(msg), &msg);
+			nam->schedule_load(msg);
 
 			nam->currentModelPath = msg.path;
 		}

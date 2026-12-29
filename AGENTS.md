@@ -43,7 +43,6 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 ## To do
 
 - Publish the model's control list as JSON in the `#controls` property. Until then `script.js` hides all eight knobs.
-- Switch Full/Lite on the worker thread. The engine does not support switching while audio runs.
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
 - Measure CPU on a Pi 4 and a Pi 5.
 - Give `.pnam` its own file type in mod-ui.
@@ -60,6 +59,7 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 
 - **The audio thread never allocates, locks, throws or does I/O.** That covers `process()` and `work_response()`. Loading, computing weights and freeing belong in `work()`.
 - **Use `PrepareControlValues` and `CommitPrepared`, never `SetControlValues`, once a model is playing.** The simple call can allocate and throw. `src/CMakeLists.txt` turns on the engine option they need.
+- **Quality is Full or Lite, nothing between.** Changing it reloads the model on the worker. Never call `SetQualityScaleFactor` on a playing model.
 - **One weight update in flight at a time.** The worker and the audio thread share one buffer, and fast knob moves collapse to the latest position.
 - **The plugin ID is permanent once released.** Saved boards refer to it. It is set once, in `CMakeLists.txt`. The same goes for port symbols and `#model`; pi-stomp finds the loaded file by that ending.
 - **Port order in the TTL is the member order of `Ports`.** `connect_port` writes by index. Add ports at the end of both.
