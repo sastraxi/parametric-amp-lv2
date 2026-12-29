@@ -188,11 +188,25 @@
 
 /* = MODEL SIZE: only for models that hold both Full and Lite
 ================================================ */
-.mod-pedal-parametric-amp .nam-model-size {
+.mod-pedal-parametric-amp .nam-row-end {
     position:absolute;
     z-index:31;
-    top:234px;
-    left:491px;
+    top:223px;
+    left:448px;
+    width:102px;
+    height:36px;
+    background:url(/resources/row-end.png{{{ns}}}) left top / 50px 36px no-repeat;
+}
+.mod-pedal-parametric-amp .nam-row-end.unused {
+    display:none;
+}
+.mod-pedal-parametric-amp .mod-enumerated.short .mod-enumerated-selected {
+    width:380px;
+}
+.mod-pedal-parametric-amp .nam-model-size {
+    position:absolute;
+    top:11px;
+    left:38px;
     width:58px;
     height:16px;
     line-height:16px;
@@ -210,7 +224,4 @@
 }
 .mod-pedal-parametric-amp .nam-model-size.on:after {
     content:"Full";
-}
-.mod-pedal-parametric-amp .nam-model-size.unused {
-    display:none;
 }

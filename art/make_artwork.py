@@ -86,3 +86,9 @@ def size_switch(on, w=60, h=32, q=8):
     im.alpha_composite(cap, (w - d - 4 if on else 4, 4))
     return im
 for n, on in (("size-full", True), ("size-lite", False)): rehue(size_switch(on)).save(f"{dst}/{n}.png")
+
+# Laid over the end of the model row to shorten the name window, so the switch gets the icon's margins.
+SHORTEN = 34
+row = Image.open(dst + "/background.png"); end = row.crop((945, 446, 992, 518)); plain = row.crop((992, 446, 992 + SHORTEN, 518))
+row.paste(plain, (992 - SHORTEN, 446)); row.paste(end, (945 - SHORTEN, 446))
+row.crop((897, 446, 997, 518)).save(dst + "/row-end.png")

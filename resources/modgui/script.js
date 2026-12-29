@@ -22,7 +22,8 @@ function (event) {
             var model = {}
             try { model = JSON.parse(item.value) || {} } catch (e) {}
             data.specs = model.controls || []
-            event.icon.find('.nam-model-size').toggleClass('unused', !model.resizable)
+            event.icon.find('.nam-row-end').toggleClass('unused', !model.resizable)
+            event.icon.find('.mod-enumerated').toggleClass('short', !!model.resizable)
             for (var i = 0; i < 8; i++) show(i)
         } else if (item.symbol && item.symbol.indexOf('control_') === 0) {
             var index = parseInt(item.symbol.substr(8)) - 1
