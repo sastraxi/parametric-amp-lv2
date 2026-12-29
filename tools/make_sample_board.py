@@ -1,6 +1,6 @@
-"""Builds a pedalboard with one snapshot per setting: input -> Parametric Amp -> British 1960A cab -> outputs.
+"""Builds a pedalboard with one snapshot per setting: input -> [overdrive ->] amp -> British 1960A cab -> outputs.
 
-Usage: python3 tools/make_sample_board.py <output folder> "<snapshot name>|<model file>|Gain=7,Low=4" ...
+Usage: python3 tools/make_sample_board.py <output folder> "<snapshot name>|<amp model>|Gain=7,Low=4[|<overdrive model>|Gain=3]" ...
 
 Knobs you leave out stay at the model's default. Switches take a position name: Bright=On.
 Writes "models/", to go in the pedal's NAM Models folder, and "Parametric_Amps.pedalboard".
@@ -55,13 +55,13 @@ def knobs(path: pathlib.Path, settings: str) -> dict[str, float]:
     return ports
 
 
-def block(name: str, uri: str, number: int, x: int, audio: tuple[str, str], ports: dict[str, float]) -> str:
+def block(name: str, uri: str, number: int, x: int, audio: tuple[str, str], ports: dict[str, float], bypassed: bool) -> str:
     symbols = [*audio, *ports, ":bypass"]
     text = f"""
 <{name}>
     ingen:canvasX {x}.0 ;
     ingen:canvasY 300.0 ;
-    ingen:enabled true ;
+    ingen:enabled {"false" if bypassed else "true"} ;
     ingen:polyphonic false ;
     mod:builderVersion 0 ;
     mod:releaseNumber 0 ;
@@ -73,7 +73,7 @@ def block(name: str, uri: str, number: int, x: int, audio: tuple[str, str], port
 
 <{name}/{audio[0]}> a lv2:AudioPort , lv2:InputPort .
 <{name}/{audio[1]}> a lv2:AudioPort , lv2:OutputPort .
-<{name}/:bypass> ingen:value 0 ; a lv2:ControlPort , lv2:InputPort .
+<{name}/:bypass> ingen:value {int(bypassed)} ; a lv2:ControlPort , lv2:InputPort .
 """
     return text + "".join(f"<{name}/{s}> ingen:value {v:f} ; a lv2:ControlPort , lv2:InputPort .\n" for s, v in ports.items())
 
@@ -83,30 +83,46 @@ def main() -> None:
         sys.exit(__doc__)
     out = pathlib.Path(sys.argv[1])
     board, models = out / f"{SYMBOL}.pedalboard", out / "models"
-    for folder in (board / "effect-1", board / "effect-2", models):
-        folder.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        sys.exit(f"{out} already exists")
+    for folder in (board, models):
+        folder.mkdir(parents=True)
 
-    snapshots, first = [], None
-    for spec in sys.argv[2:]:
-        name, file, settings = (spec.split("|") + [""])[:3]
+    specs = [(spec.split("|") + [""] * 4)[:5] for spec in sys.argv[2:]]
+    drive = next(((file, settings) for *_, file, settings in specs if file), None)
+
+    def load(file: str, settings: str) -> tuple[str, dict[str, float]]:
         source = pathlib.Path(file).expanduser()
         installed = source.stem + ".nam"  # mod-ui does not list .pnam files yet
         shutil.copyfile(source, models / installed)
-        ports = {"input_level": 0.0, "output_level": 0.0, "quality_scale": 1.0, **knobs(source, settings)}
-        first = first or (installed, ports)
-        common = {"bypassed": False, "preset": "", "bpm": 120.0, "bpb": 4.0}
-        snapshots.append({"name": name, "data": {
-            "parametric_amp": {**common, "ports": ports, "parameters": {f"{AMP}#model": [ON_PEDAL + installed, "p"]}},
-            "cab": {**common, "ports": CAB_PORTS, "parameters": {}},
-        }})
-    assert first is not None
-    installed, ports = first
+        return installed, {"input_level": 0.0, "output_level": 0.0, "quality_scale": 1.0, **knobs(source, settings)}
 
-    arcs = [("capture_1", "parametric_amp/input"), ("parametric_amp/output", "cab/In"), ("cab/Out", "playback_1"), ("cab/Out", "playback_2")]
+    def state(model: tuple[str, dict[str, float]], bypassed: bool = False) -> dict:
+        return {**common, "bypassed": bypassed, "ports": model[1], "parameters": {f"{AMP}#model": [ON_PEDAL + model[0], "p"]}}
+
+    common = {"bypassed": False, "preset": "", "bpm": 120.0, "bpb": 4.0}
+    snapshots, blocks = [], {}
+    for name, file, settings, drive_file, drive_settings in specs:
+        data = {"amp": state(load(file, settings)), "cab": {**common, "ports": CAB_PORTS, "parameters": {}}}
+        if drive:
+            # Off, it keeps its model loaded, so switching it on is instant.
+            data["drive"] = state(load(drive_file or drive[0], drive_settings if drive_file else drive[1]), bypassed=not drive_file)
+        snapshots.append({"name": name, "data": data})
+        blocks = blocks or data
+
+    chain = [("drive", "input", "output")] * bool(drive) + [("amp", "input", "output"), ("cab", "In", "Out")]
+    arcs, source = [], "capture_1"
+    for block_name, into, out_of in chain:
+        arcs.append((source, f"{block_name}/{into}"))
+        source = f"{block_name}/{out_of}"
+    arcs += [(source, "playback_1"), (source, "playback_2")]
     jacks = [("capture_1", "Input", 5), ("capture_2", "Input", 6), ("playback_1", "Output", 7), ("playback_2", "Output", 8)]
     transport = [(":bpb", 4, 0), (":bpm", 120, 1), (":rolling", 0, 2)]
     ttl = PREFIXES + "".join(f"\n_:b{i} ingen:tail <{a}> ; ingen:head <{b}> .\n" for i, (a, b) in enumerate(arcs, 1))
-    ttl += block("parametric_amp", AMP, 1, 500, ("input", "output"), ports) + block("cab", CAB, 2, 1250, ("In", "Out"), CAB_PORTS)
+    numbers = {"amp": 1, "cab": 2, "drive": 3}
+    for x, (block_name, into, out_of) in enumerate(chain):
+        data = blocks[block_name]
+        ttl += block(block_name, CAB if block_name == "cab" else AMP, numbers[block_name], 350 + 700 * x, (into, out_of), data["ports"], data["bypassed"])
     ttl += "".join(f"\n<{s}> ingen:value {v} ; lv2:index {i} ; a lv2:ControlPort , lv2:InputPort .\n" for s, v, i in transport)
     ttl += "".join(f'\n<{s}> lv2:index {i} ; lv2:name "{s}" ; lv2:symbol "{s}" ; a lv2:AudioPort , lv2:{d}Port .\n' for s, d, i in jacks)
     ttl += f"""
@@ -114,13 +130,13 @@ def main() -> None:
     doap:name "{NAME}" ;
     pedal:unitName "Unknown" ;
     pedal:unitModel "None" ;
-    pedal:width 1900 ;
+    pedal:width 2700 ;
     pedal:height 900 ;
     pedal:addressings <addressings.json> ;
     pedal:version 1 ;
     ingen:polyphony 1 ;
     ingen:arc {" , ".join(f"_:b{i}" for i in range(1, len(arcs) + 1))} ;
-    ingen:block <parametric_amp> , <cab> ;
+    ingen:block {" , ".join(f"<{name}>" for name, *_ in chain)} ;
     lv2:port {" , ".join(f"<{p[0]}>" for p in [*transport, *jacks])} ;
     lv2:extensionData <http://lv2plug.in/ns/ext/state#interface> ;
     a lv2:Plugin , ingen:Graph , pedal:Pedalboard .
@@ -130,11 +146,14 @@ def main() -> None:
     (board / "addressings.json").write_text('{\n    "/bpm": []\n}')
     (board / "snapshots.json").write_text(json.dumps({"current": 0, "snapshots": snapshots}, indent=4))
 
-    link = board / "effect-1" / installed  # mod-host saves a link beside the state, as here
-    link.unlink(missing_ok=True)
-    link.symlink_to(ON_PEDAL + installed)
-    for number, uri, saved in ((1, AMP, f"<{AMP}#model> <{urllib.parse.quote(installed)}>"), (2, CAB, "")):
-        folder = board / f"effect-{number}"
+    for block_name, *_ in chain:
+        folder, uri, saved = board / f"effect-{numbers[block_name]}", CAB if block_name == "cab" else AMP, ""
+        folder.mkdir(exist_ok=True)
+        if block_name != "cab":
+            path = pathlib.PurePosixPath(blocks[block_name]["parameters"][f"{AMP}#model"][0])
+            link = folder / path.name  # mod-host saves a link beside the state, as here
+            link.symlink_to(path)
+            saved = f"<{AMP}#model> <{urllib.parse.quote(path.name)}>"
         (folder / "manifest.ttl").write_text(PREFIXES + f"\n<effect.ttl>\n    lv2:appliesTo <{uri}> ;\n    a pset:Preset ;\n    rdfs:seeAlso <effect.ttl> .\n")
         (folder / "effect.ttl").write_text(PREFIXES + f"\n<>\n    a pset:Preset ;\n    lv2:appliesTo <{uri}> ;\n    state:state [ {saved} ] .\n")
     print(f"{board}: {len(snapshots)} snapshots")

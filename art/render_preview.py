@@ -21,7 +21,7 @@ cases.forEach(function(c,n){{
  icon.find('.nam-model-size').addClass(n?'off':'on')
  icon.find('.mod-enumerated-selected').text(c[0]); icon.find('.mod-footswitch').addClass('off')
  icon.find('.mod-knob-image').css('background-position',-25*100+'px 0')
- var data={{}}, ev=function(e){{e.data=data;e.icon=icon;js(e)}}
+ var data={{}}, ev=function(e){{e.data=data;e.icon=icon;e.settings=$('<div>');js(e)}}
  ev({{type:'start',ports:[],parameters:[]}})
  ev({{type:'change',uri:'x#controls',value:JSON.stringify({{resizable:c[3],controls:c[1]}})}})
  c[2].forEach(function(v,i){{ev({{type:'change',symbol:'control_'+(i+1),value:v}});icon.find('[mod-port-symbol=control_'+(i+1)+']').css('background-position',-Math.round(v*49)*56+'px 0')}})
