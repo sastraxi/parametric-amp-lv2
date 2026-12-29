@@ -10,6 +10,7 @@
 @prefix opts:  <http://lv2plug.in/ns/ext/options#> .
 @prefix param: <http://lv2plug.in/ns/ext/parameters#>.
 @prefix patch: <http://lv2plug.in/ns/ext/patch#>.
+@prefix rsz:   <http://lv2plug.in/ns/ext/resize-port#>.
 @prefix state: <http://lv2plug.in/ns/ext/state#>.
 @prefix work:  <http://lv2plug.in/ns/ext/worker#>.
 @prefix mod: <http://moddevices.com/ns/mod#>.
@@ -63,6 +64,7 @@ A large collection of models is available at https://www.tone3000.com
 		atom:supports patch:Message;
 		lv2:designation lv2:control;
 		lv2:index 0;
+		rsz:minimumSize 16384;
 		lv2:symbol "control";
 		lv2:name "Control"
 	], [
@@ -71,6 +73,7 @@ A large collection of models is available at https://www.tone3000.com
 		atom:supports patch:Message;
 		lv2:designation lv2:control;
 		lv2:index 1;
+		rsz:minimumSize 16384;
 		lv2:symbol "notify";
 		lv2:name "Notify"
 	];

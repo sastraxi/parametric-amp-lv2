@@ -20,6 +20,28 @@ namespace NAM {
 		return model.is_object() && model.contains("format") && model["format"] == "pnam";
 	}
 
+	// Format documented in resources/modgui/script.js
+	static std::string describe_model(NeuralAudio::NeuralModel& model)
+	{
+		auto controls = nlohmann::json::array();
+
+		if (auto* parametric = dynamic_cast<NeuralAudio::ParametricModel*>(&model))
+		{
+			for (const auto& spec : parametric->GetControls())
+			{
+				if (controls.size() == MAX_CONTROLS)
+					break;
+
+				if (spec.IsSwitch())
+					controls.push_back({{"name", spec.name}, {"positions", spec.positions}});
+				else
+					controls.push_back({{"name", spec.name}, {"min", spec.minimum}, {"max", spec.maximum}});
+			}
+		}
+
+		return nlohmann::json({{"resizable", model.HasQualityScaling()}, {"controls", controls}}).dump();
+	}
+
 	Plugin::Plugin()
 	{
 		// prevent allocations on the audio thread
@@ -48,6 +70,7 @@ namespace NAM {
 	{
 		delete currentModel;
 		delete prepared;
+		delete description;
 	}
 
 	bool Plugin::initialize(double sampleRate, const LV2_Feature* const* features) noexcept
@@ -102,6 +125,7 @@ namespace NAM {
 		uris.units_frame = map->map(map->handle, LV2_UNITS__frame);
 
 		uris.model_Path = map->map(map->handle, MODEL_URI);
+		uris.model_Controls = map->map(map->handle, CONTROLS_URI);
 
 		if (options != nullptr)
 			options_set(this, options);
@@ -162,6 +186,8 @@ namespace NAM {
 							response.prepared = new NeuralAudio::PreparedControls(response.parametric->MakePreparedControls());
 						}
 
+						response.description = new std::string(describe_model(*model));
+
 						memcpy(response.path, msg->path, pathlen);
 					}
 				}
@@ -186,6 +212,7 @@ namespace NAM {
 				auto msg = static_cast<const LV2FreeModelMsg*>(data);
 				delete msg->model;
 				delete msg->prepared;
+				delete msg->description;
 
 				return LV2_WORKER_SUCCESS;
 			}
@@ -239,12 +266,13 @@ namespace NAM {
 		nam->loadsPending--;
 
 		// prepare reply for deleting old model
-		LV2FreeModelMsg reply = { kWorkTypeFree, nam->currentModel, nam->prepared };
+		LV2FreeModelMsg reply = { kWorkTypeFree, nam->currentModel, nam->prepared, nam->description };
 
 		// swap current model with new one
 		nam->currentModel = msg->model;
 		nam->parametric = msg->parametric;
 		nam->prepared = msg->prepared;
+		nam->description = msg->description;
 		nam->sentKnobs = msg->knobs;
 		nam->prepareInFlight = false;
 		nam->currentModelPath = msg->path;
@@ -267,6 +295,7 @@ namespace NAM {
 
 		// report change to host/ui
 		nam->write_current_path();
+		nam->write_description();
 
 		return LV2_WORKER_SUCCESS;
 	}
@@ -358,6 +387,7 @@ namespace NAM {
 				if (obj->body.otype == uris.patch_Get)
 				{
 					write_current_path();
+					write_description();
 				}
 				else if (obj->body.otype == uris.patch_Set)
 				{
@@ -655,6 +685,22 @@ namespace NAM {
 		lv2_atom_forge_urid(&atom_forge, uris.model_Path);
 		lv2_atom_forge_key(&atom_forge, uris.patch_value);
 		lv2_atom_forge_path(&atom_forge, currentModelPath.c_str(), (uint32_t)currentModelPath.length() + 1);
+
+		lv2_atom_forge_pop(&atom_forge, &frame);
+	}
+
+	void Plugin::write_description()
+	{
+		const std::string_view text = description ? std::string_view(*description) : std::string_view("{}");
+		LV2_Atom_Forge_Frame frame;
+
+		lv2_atom_forge_frame_time(&atom_forge, 0);
+		lv2_atom_forge_object(&atom_forge, &frame, 0, uris.patch_Set);
+
+		lv2_atom_forge_key(&atom_forge, uris.patch_property);
+		lv2_atom_forge_urid(&atom_forge, uris.model_Controls);
+		lv2_atom_forge_key(&atom_forge, uris.patch_value);
+		lv2_atom_forge_string(&atom_forge, text.data(), (uint32_t)text.length());
 
 		lv2_atom_forge_pop(&atom_forge, &frame);
 	}

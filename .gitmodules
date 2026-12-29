@@ -4,3 +4,4 @@
 [submodule "deps/NeuralAudio"]
 	path = deps/NeuralAudio
 	url = https://github.com/DLC86/NeuralAudio-PNAM.git
+	ignore = dirty

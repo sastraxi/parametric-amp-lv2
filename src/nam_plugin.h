@@ -26,6 +26,7 @@
 #include <NeuralAudio/ParametricModel.h>
 
 #define MODEL_URI PLUGIN_URI "#model"
+#define CONTROLS_URI PLUGIN_URI "#controls"
 
 namespace NAM {
 	static constexpr unsigned int MAX_FILE_NAME = 1024;
@@ -49,6 +50,7 @@ namespace NAM {
 		NeuralAudio::NeuralModel* model;
 		NeuralAudio::ParametricModel* parametric;
 		NeuralAudio::PreparedControls* prepared;
+		std::string* description;
 		std::array<float, 8> knobs;
 	};
 
@@ -56,6 +58,7 @@ namespace NAM {
 		LV2WorkType type;
 		NeuralAudio::NeuralModel* model;
 		NeuralAudio::PreparedControls* prepared;
+		std::string* description;
 	};
 
 	static constexpr size_t MAX_CONTROLS = 8;
@@ -97,6 +100,7 @@ namespace NAM {
 		std::atomic<int> loadsPending = 0;
 		NeuralAudio::ParametricModel* parametric = nullptr; // currentModel, when it has knobs
 		NeuralAudio::PreparedControls* prepared = nullptr;
+		std::string* description = nullptr; // what the web UI shows for currentModel, as JSON
 		std::array<float, MAX_CONTROLS> sentKnobs = {};
 		bool prepareInFlight = false;
 
@@ -117,6 +121,7 @@ namespace NAM {
 		void process(uint32_t n_samples) noexcept;
 
 		void write_current_path();
+		void write_description();
 
 		static uint32_t options_get(LV2_Handle instance, LV2_Options_Option* options);
 		static uint32_t options_set(LV2_Handle instance, const LV2_Options_Option* options);
@@ -144,6 +149,7 @@ namespace NAM {
 			LV2_URID patch_value;
 			LV2_URID units_frame;
 			LV2_URID model_Path;
+			LV2_URID model_Controls;
 		};
 
 		URIs uris = {};
