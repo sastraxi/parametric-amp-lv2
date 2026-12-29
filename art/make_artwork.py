@@ -10,12 +10,17 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent
 src, dst, font = str(HERE / "original"), str(HERE.parent / "resources/modgui"), sys.argv[1]
 HUE = 30 / 360          # amber; the original accents are blue, about 217 degrees
+GREY_S = .09
 KNOB_S, KNOB_V = .39, .95  # small-knob highlight: as muted as before, brighter
 
 def rehue(im, sat=lambda s: s, val=lambda s, v: v):
     """Every pixel takes HUE, so greys turn faintly warm and the accents turn amber."""
     a = np.asarray(im.convert("RGBA")).astype(float) / 255; rgb = a[..., :3]
     v = rgb.max(-1); s = np.where(v > 0, (v - rgb.min(-1)) / np.maximum(v, 1e-6), 0)
+    # Greys get one even tint, and their brightness from all three channels: the source image's
+    # compression noise is in its colour, and would show up as blocks.
+    accent = np.clip((s - .2) / .2, 0, 1) * np.clip((v - .08) / .08, 0, 1)
+    v = v * accent + np.minimum(rgb @ (.299, .587, .114) * 1.07, 1) * (1 - accent); s = s * accent + GREY_S * (1 - accent)
     v, s = np.clip(val(s, v), 0, 1), np.clip(sat(s), 0, 1)
     h = HUE * 6; x = h if h < 1 else 2 - h
     out = np.stack([v, v * (1 - s * (1 - x)), v * (1 - s), a[..., 3]], -1)
@@ -25,9 +30,24 @@ def feather(size, box, r):
     m = Image.new("L", size, 0); ImageDraw.Draw(m).rectangle(box, fill=255); return m.filter(ImageFilter.GaussianBlur(r))
 
 B = Image.open(src + "/background.png").convert("RGBA"); W, H0 = B.size; H = 792
-# Title: cover the old lettering with face texture, engrave the new one.
+# Title: remove the old lettering, engrave the new one. Only the letters' own pixels are replaced:
+# the shading is carried across from above and below, and the grain comes from the plate beside it, unscaled.
 face = B.copy()
-t = B.crop((170, 175, 960, 235)).resize((830, 84)); face.paste(t, (146, 64), feather((830, 84), (10, 8, 820, 76), 3))
+TX0, TX1, TOP, BOT = 160, 965, 74, 136
+rgb = np.asarray(B.convert("RGB")).astype(float)
+def shade(y0, y1):
+    line = Image.fromarray(rgb[y0:y1, TX0 - 60:TX1 + 60].mean(0, keepdims=True).round().astype("uint8"), "RGB").resize((TX1 - TX0 + 120, 40))
+    return np.asarray(line.filter(ImageFilter.GaussianBlur(12))).astype(float)[20, 60:-60]
+u = np.linspace(0, 1, BOT - TOP)[:, None, None]
+smooth = shade(TOP - 14, TOP) * (1 - u) + shade(BOT, BOT + 14) * u
+def grain(y0, y1):
+    strip = Image.fromarray(rgb[y0:y1, TX0:TX1].astype("uint8"), "RGB")
+    return np.asarray(strip).astype(float) - np.asarray(strip.filter(ImageFilter.GaussianBlur(5))).astype(float)
+above, below = grain(51, TOP), grain(BOT, 156)
+fill = np.vstack([above[::-1], np.roll(below, 211, 1), np.roll(above, 397, 1)])[:BOT - TOP]
+old = rgb[TOP:BOT, TX0:TX1]; letters = Image.fromarray(((np.abs(old - smooth).max(-1) > 9) * 255).astype("uint8"))
+letters = letters.filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.2))
+face.paste(Image.fromarray(np.clip(smooth + fill, 0, 255).round().astype("uint8"), "RGB"), (TX0, TOP), letters)
 f = ImageFont.truetype(font, 46); txt = " ".join("PARAMETRIC AMP").replace("   ", "     ")
 d = ImageDraw.Draw(face); x = (W - d.textlength(txt, font=f)) / 2
 d.text((x, 78), txt, font=f, fill=(5, 5, 6)); d.text((x + 1, 80), txt, font=f, fill=(205, 207, 212))
