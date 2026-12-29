@@ -4,7 +4,7 @@ An LV2 plugin that plays parametric NAM models (`.pnam`): one model, with the re
 
 ![The Parametric Amp pedal](resources/modgui/screenshot.png)
 
-**Draft: it has not run on a pedal yet.** Its eight knobs take on the names and ranges of the model you load.
+**Draft: it runs on a Pi 5, but has not been released.** Its eight knobs take on the names and ranges of the model you load.
 
 ## Models to try
 

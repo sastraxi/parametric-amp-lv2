@@ -49,6 +49,11 @@ target_include_directories(parametric_amp PUBLIC ../deps/denormal)
 
 target_link_libraries(parametric_amp PRIVATE NeuralAudio)
 
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	target_link_options(parametric_amp PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+	set_property(TARGET parametric_amp APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/exports.map)
+endif()
+
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SOURCES})
 source_group(NAM FILES ${NA_SOURCES})
 

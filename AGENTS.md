@@ -4,7 +4,7 @@ An LV2 plugin for guitar pedals: it plays parametric NAM models, where one model
 
 It is a modified copy of Mike Oliphant's `neural-amp-modeler-lv2`, with his history underneath. It is a separate plugin: players can have both on one board.
 
-**Status: draft. It compiles and plays correctly in an offline host. It has not run on a pedal.** Update this and `README.md` when that changes.
+**Status: draft. It runs on a Pi 5 pi-Stomp. It has not been released, or tried on a Pi 4.** Update this and `README.md` when that changes.
 
 | Neighbour | Role | Source |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ python3 art/make_artwork.py <mod-ui>/html/fonts/comforta/Comfortaa-Light.ttf
 python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; needs Google Chrome on macOS
 ```
 
-There are no tests yet. The preview uses made-up models and does not load the plugin.
+`tests/together.cpp` loads several NAM plugins into one process, as mod-host does. Build and run it on Linux with the stock plugin and this one, in both orders, before installing a new build on a pedal; its first lines say how. The preview uses made-up models and does not load the plugin.
 
 ## Where things live
 
@@ -43,7 +43,8 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 ## To do
 
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
-- Measure CPU on a Pi 4 and a Pi 5. On an M-series Mac, sweeping a knob costs about 1.75 times as much as holding still.
+- Measure CPU on a Pi 4. On a Pi 5 at 64 frames, the 5153 model takes 5% of a block holding still and 7% with every knob sweeping.
+- Show the model's knob names on pi-Stomp's LCD, which still says "Control 1".
 - Give `.pnam` its own file type in mod-ui.
 - Rework the GitHub workflows, which still follow upstream's releases.
 
@@ -60,6 +61,7 @@ There are no tests yet. The preview uses made-up models and does not load the pl
 - **Use `PrepareControlValues` and `CommitPrepared`, never `SetControlValues`, once a model is playing.** The simple call can allocate and throw. `src/CMakeLists.txt` turns on the engine option they need.
 - **Quality is Full or Lite, nothing between.** Changing it reloads the model on the worker. Never call `SetQualityScaleFactor` on a playing model.
 - **One weight update in flight at a time.** The worker and the audio thread share one buffer, and fast knob moves collapse to the latest position.
+- **Export nothing but `lv2_descriptor`.** Every NAM plugin carries the same library, and exported copies get merged inside mod-host. That aborts it and sends the pedal to recovery. `src/exports.map` prevents it.
 - **The plugin ID is permanent once released.** Saved boards refer to it. It is set once, in `CMakeLists.txt`. The same goes for port symbols and `#model`; pi-stomp finds the loaded file by that ending.
 - **Port order in the TTL is the member order of `Ports`.** `connect_port` writes by index. Add ports at the end of both.
 - **Never reset knobs when a model loads.** Snapshots send knob values before the file, so a reset would wipe them. Only a player picking a file may do that.
