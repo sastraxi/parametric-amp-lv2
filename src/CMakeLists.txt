@@ -30,6 +30,9 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "(amd64)|(AMD64)|(x86_64)")
 	endif (USE_NATIVE_ARCH)
 endif ()
 
+# The plugin computes new weights on the worker thread, which needs this engine option.
+set(PNAM_PRECOMPUTED_CONDITIONING ON CACHE BOOL "" FORCE)
+set(BUILD_PNAM_TESTS OFF CACHE BOOL "")
 add_subdirectory(../deps/NeuralAudio NeuralAudio)
 
 set(SOURCES nam_lv2.cpp

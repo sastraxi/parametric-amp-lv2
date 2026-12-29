@@ -22,6 +22,7 @@
 #include <lv2/units/units.h>
 
 #include <NeuralAudio/NeuralModel.h>
+#include <NeuralAudio/ParametricModel.h>
 
 #define PlUGIN_URI "http://github.com/mikeoliphant/neural-amp-modeler-lv2"
 #define MODEL_URI PlUGIN_URI "#model"
@@ -32,7 +33,9 @@ namespace NAM {
 	enum LV2WorkType {
 		kWorkTypeLoad,
 		kWorkTypeSwitch,
-		kWorkTypeFree
+		kWorkTypeFree,
+		kWorkTypePrepare,
+		kWorkTypeCommit
 	};
 
 	struct LV2LoadModelMsg {
@@ -44,11 +47,27 @@ namespace NAM {
 		LV2WorkType type;
 		char path[MAX_FILE_NAME];
 		NeuralAudio::NeuralModel* model;
+		NeuralAudio::ParametricModel* parametric;
+		NeuralAudio::PreparedControls* prepared;
+		std::array<float, 8> knobs;
 	};
 
 	struct LV2FreeModelMsg {
 		LV2WorkType type;
 		NeuralAudio::NeuralModel* model;
+		NeuralAudio::PreparedControls* prepared;
+	};
+
+	static constexpr size_t MAX_CONTROLS = 8;
+
+	// Knob positions (0..1) on their way to the worker, and the finished weights on the way back.
+	// One is in flight at a time, so fast knob moves collapse to the latest position.
+	struct LV2ControlsMsg {
+		LV2WorkType type;
+		NeuralAudio::ParametricModel* model;
+		NeuralAudio::PreparedControls* prepared;
+		std::array<float, MAX_CONTROLS> knobs;
+		bool ok;
 	};
 
 	class Plugin {
@@ -61,6 +80,7 @@ namespace NAM {
 			float* input_level;
 			float* output_level;
 			float* quality_scale;
+			std::array<const float*, MAX_CONTROLS> controls;
 		};
 
 		Ports ports = {};
@@ -74,6 +94,13 @@ namespace NAM {
 		NeuralAudio::NeuralModelLoader loader;
 		NeuralAudio::NeuralModel* currentModel = nullptr;
 		std::string currentModelPath;
+		NeuralAudio::ParametricModel* parametric = nullptr; // currentModel, when it has knobs
+		NeuralAudio::PreparedControls* prepared = nullptr;
+		std::array<float, MAX_CONTROLS> sentKnobs = {};
+		bool prepareInFlight = false;
+
+		std::array<float, MAX_CONTROLS> read_knobs() const;
+		static std::vector<float> to_model_values(const NeuralAudio::ParametricModel& model, const std::array<float, MAX_CONTROLS>& knobs);
 		float prevDCInput = 0;
 		float prevDCOutput = 0;
 

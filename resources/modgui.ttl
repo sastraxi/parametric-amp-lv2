@@ -6,6 +6,7 @@
         modgui:resourcesDirectory <modgui>;
         modgui:iconTemplate <modgui/icon-nam.html>;
         modgui:stylesheet <modgui/stylesheet-nam.css>;
+        modgui:javascript <modgui/script-nam.js>;
         modgui:screenshot <modgui/screenshot-nam.png>;
         modgui:thumbnail <modgui/thumbnail-nam.png>;
         modgui:discussionURL <https://forum.mod.audio/t/neural-amp-modeler/10112> ;

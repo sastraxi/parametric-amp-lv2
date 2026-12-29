@@ -1,0 +1,40 @@
+function (event) {
+    // Names, ranges and switch positions of the loaded model, as JSON:
+    // [{"name": "Gain", "min": 0, "max": 10}, {"name": "Bright", "positions": ["Off", "On"]}]
+    var data = event.data
+
+    function show(i) {
+        var spec = data.specs[i], value = data.values[i], text = ''
+        var control = event.icon.find('[data-control=' + i + ']')
+        control.toggleClass('unused', !spec)
+        if (!spec) return
+        if (spec.positions) {
+            text = spec.positions[Math.round(value * (spec.positions.length - 1))]
+        } else {
+            text = (spec.min + (spec.max - spec.min) * value).toFixed(1)
+        }
+        control.find('.nam-model-name').text(spec.name).attr('title', spec.name)
+        control.find('.nam-model-value').text(text)
+    }
+
+    function set(item) {
+        if (item.uri && /#controls$/.test(item.uri)) {
+            try { data.specs = JSON.parse(item.value) || [] } catch (e) { data.specs = [] }
+            for (var i = 0; i < 8; i++) show(i)
+        } else if (item.symbol && item.symbol.indexOf('control_') === 0) {
+            var index = parseInt(item.symbol.substr(8)) - 1
+            data.values[index] = item.value
+            show(index)
+        }
+    }
+
+    if (event.type === 'start') {
+        data.specs = []
+        data.values = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+        for (var i = 0; i < 8; i++) show(i)
+        event.ports.forEach(set)
+        event.parameters.forEach(set)
+    } else if (event.type === 'change') {
+        set(event)
+    }
+}

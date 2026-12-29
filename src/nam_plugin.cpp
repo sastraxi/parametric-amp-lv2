@@ -39,6 +39,7 @@ namespace NAM {
 	Plugin::~Plugin()
 	{
 		delete currentModel;
+		delete prepared;
 	}
 
 	bool Plugin::initialize(double sampleRate, const LV2_Feature* const* features) noexcept
@@ -112,7 +113,8 @@ namespace NAM {
 				auto nam = static_cast<NAM::Plugin*>(instance);
 
 				NeuralAudio::NeuralModel* model = nullptr;
-				LV2SwitchModelMsg response = { kWorkTypeSwitch, {}, {} };
+				LV2SwitchModelMsg response = {};
+				response.type = kWorkTypeSwitch;
 				LV2_Worker_Status result = LV2_WORKER_SUCCESS;
 
 				try
@@ -136,6 +138,14 @@ namespace NAM {
 					if (model != nullptr)
 					{
 						response.model = model;
+						response.parametric = dynamic_cast<NeuralAudio::ParametricModel*>(model);
+						if (response.parametric)
+						{
+							response.knobs = nam->read_knobs();
+							response.parametric->SetControlValues(to_model_values(*response.parametric, response.knobs));
+							response.parametric->Prewarm(); // start settled on the knobs, not gliding from the defaults
+							response.prepared = new NeuralAudio::PreparedControls(response.parametric->MakePreparedControls());
+						}
 
 						memcpy(response.path, msg->path, pathlen);
 					}
@@ -160,10 +170,29 @@ namespace NAM {
 			{
 				auto msg = static_cast<const LV2FreeModelMsg*>(data);
 				delete msg->model;
+				delete msg->prepared;
 
 				return LV2_WORKER_SUCCESS;
 			}
 
+			case kWorkTypePrepare:
+			{
+				auto msg = *static_cast<const LV2ControlsMsg*>(data);
+				msg.type = kWorkTypeCommit;
+				try
+				{
+					msg.model->PrepareControlValues(to_model_values(*msg.model, msg.knobs), *msg.prepared);
+					msg.ok = true;
+				}
+				catch (const std::exception&)
+				{
+					msg.ok = false;
+				}
+				respond(handle, sizeof(msg), &msg);
+				return LV2_WORKER_SUCCESS;
+			}
+
+			case kWorkTypeCommit:
 			case kWorkTypeSwitch:
 				// should not happen!
 				break;
@@ -175,6 +204,17 @@ namespace NAM {
 	// runs on RT, right after process(), must not block or [de]allocate memory
 	LV2_Worker_Status Plugin::work_response(LV2_Handle instance, uint32_t size,	const void* data)
 	{
+		if (*(const LV2WorkType*)data == kWorkTypeCommit)
+		{
+			auto msg = static_cast<const LV2ControlsMsg*>(data);
+			auto nam = static_cast<NAM::Plugin*>(instance);
+			if (msg->model == nam->parametric)
+			{
+				nam->prepareInFlight = false;
+				if (msg->ok) (void)msg->model->CommitPrepared(*msg->prepared);
+			}
+			return LV2_WORKER_SUCCESS;
+		}
 		if (*(const LV2WorkType*)data != kWorkTypeSwitch)
 			return LV2_WORKER_ERR_UNKNOWN;
 
@@ -182,10 +222,14 @@ namespace NAM {
 		auto nam = static_cast<NAM::Plugin*>(instance);
 
 		// prepare reply for deleting old model
-		LV2FreeModelMsg reply = { kWorkTypeFree, nam->currentModel };
+		LV2FreeModelMsg reply = { kWorkTypeFree, nam->currentModel, nam->prepared };
 
 		// swap current model with new one
 		nam->currentModel = msg->model;
+		nam->parametric = msg->parametric;
+		nam->prepared = msg->prepared;
+		nam->sentKnobs = msg->knobs;
+		nam->prepareInFlight = false;
 		nam->currentModelPath = msg->path;
 		assert(nam->currentModelPath.capacity() >= MAX_FILE_NAME + 1);
 
@@ -217,8 +261,47 @@ namespace NAM {
 		loader.SetDefaultMaxAudioBufferSize(size);
 	}
 
+	std::array<float, MAX_CONTROLS> Plugin::read_knobs() const
+	{
+		std::array<float, MAX_CONTROLS> knobs;
+		for (size_t i = 0; i < MAX_CONTROLS; i++)
+			knobs[i] = ports.controls[i] ? std::clamp(*ports.controls[i], 0.0f, 1.0f) : 0.5f;
+		return knobs;
+	}
+
+	std::vector<float> Plugin::to_model_values(const NeuralAudio::ParametricModel& model, const std::array<float, MAX_CONTROLS>& knobs)
+	{
+		const auto& specs = model.GetControls();
+		std::vector<float> values(specs.size());
+		for (size_t i = 0; i < specs.size(); i++)
+		{
+			const auto& spec = specs[i];
+			if (i >= MAX_CONTROLS)
+				values[i] = spec.defaultValue;
+			else if (spec.IsSwitch())
+				values[i] = (float)spec.positionValues[(size_t)std::lround(knobs[i] * (spec.positions.size() - 1))];
+			else
+				values[i] = std::clamp(spec.minimum + (spec.maximum - spec.minimum) * knobs[i], spec.minimum, spec.maximum);
+		}
+		return values;
+	}
+
 	void Plugin::process(uint32_t n_samples) noexcept
 	{
+		if (parametric && !prepareInFlight)
+		{
+			const auto knobs = read_knobs();
+			if (knobs != sentKnobs)
+			{
+				LV2ControlsMsg msg = { kWorkTypePrepare, parametric, prepared, knobs, false };
+				if (schedule->schedule_work(schedule->handle, sizeof(msg), &msg) == LV2_WORKER_SUCCESS)
+				{
+					sentKnobs = knobs;
+					prepareInFlight = true;
+				}
+			}
+		}
+
 		lv2_atom_forge_set_buffer(&atom_forge, (uint8_t*)ports.notify, ports.notify->atom.size);
 		lv2_atom_forge_sequence_head(&atom_forge, &sequence_frame, uris.units_frame);
 

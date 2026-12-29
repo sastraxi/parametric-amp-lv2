@@ -8,11 +8,11 @@
 .mod-pedal-nam {
     background-position:center center;
     background-repeat:no-repeat;
-    /* background image is 1121 × 536*/
-    background-size:560px 268px;
+    /* background image is 1121 × 792*/
+    background-size:560px 396px;
     background-image:url(/resources/background.png{{{ns}}});
     width:560px;
-    height:268px;
+    height:396px;
     position:absolute;
     border-radius:40px;
 }
@@ -127,4 +127,60 @@
 
 .mod-pedal-nam .mod-enumerated .mod-enumerated-list > div.selected:hover {
     background: #555;
+}
+
+/* = MODEL CONTROLS: the loaded model's own knobs and switches
+================================================ */
+.mod-pedal-nam .nam-model-controls {
+    position:absolute;
+    top:276px;
+    left:22px;
+    width:516px;
+    display:grid;
+    grid-template-columns:repeat(4, 129px);
+    grid-auto-rows:51px;
+}
+.mod-pedal-nam .nam-model-control {
+    display:flex;
+    align-items:center;
+}
+.mod-pedal-nam .nam-model-control.unused {
+    visibility:hidden;
+}
+.mod-pedal-nam .nam-model-knob {
+    flex:none;
+    width:52px;
+    height:52px;
+    background:url(/resources/well-small.png{{{ns}}}) center center / 52px 52px no-repeat;
+}
+.mod-pedal-nam .nam-model-knob-image {
+    width:56px;
+    height:56px;
+    margin:-2px;
+    background-image:url(/resources/knob-small.png{{{ns}}});
+    background-position:left center;
+    background-repeat:no-repeat;
+    background-size:2800px 56px;
+    cursor:pointer;
+}
+.mod-pedal-nam .nam-model-text {
+    min-width:0;
+    margin-left:1px;
+    font-size:12px;
+    line-height:13px;
+}
+.mod-pedal-nam .nam-model-name {
+    /* long names take a second line */
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+    color:#bdb8b2;
+}
+.mod-pedal-nam .nam-model-value {
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    color:#918b84;
 }
