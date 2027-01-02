@@ -26,7 +26,7 @@
 #include <NeuralAudio/ParametricModel.h>
 
 #define MODEL_URI PLUGIN_URI "#model"
-#define CONTROLS_URI PLUGIN_URI "#controls"
+#define PORT_DESCRIPTIONS_URI "https://github.com/TreeFallSound/pi-stomp/ns#portDescriptions"
 
 namespace NAM {
 	static constexpr unsigned int MAX_FILE_NAME = 1024;
@@ -100,7 +100,8 @@ namespace NAM {
 		std::atomic<int> loadsPending = 0;
 		NeuralAudio::ParametricModel* parametric = nullptr; // currentModel, when it has knobs
 		NeuralAudio::PreparedControls* prepared = nullptr;
-		std::string* description = nullptr; // what the web UI shows for currentModel, as JSON
+		std::string* description = nullptr; // currentModel's controls, as JSON
+		const std::string noModelDescription;
 		std::array<float, MAX_CONTROLS> sentKnobs = {};
 		bool prepareInFlight = false;
 
@@ -149,7 +150,7 @@ namespace NAM {
 			LV2_URID patch_value;
 			LV2_URID units_frame;
 			LV2_URID model_Path;
-			LV2_URID model_Controls;
+			LV2_URID port_Descriptions;
 		};
 
 		URIs uris = {};

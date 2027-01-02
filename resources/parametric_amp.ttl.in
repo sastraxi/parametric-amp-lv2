@@ -21,9 +21,9 @@
 	rdfs:label "Neural Model";
 	rdfs:range atom:Path.
 
-<@NAM_LV2_ID@#controls>
+<https://github.com/TreeFallSound/pi-stomp/ns#portDescriptions>
 	a lv2:Parameter;
-	rdfs:label "Model Controls";
+	rdfs:label "Port Descriptions";
 	rdfs:range atom:String.
 
 <@NAM_LV2_ID@>
@@ -55,7 +55,7 @@ Models supported:
 A large collection of models is available at https://www.tone3000.com
 """;
 
-	patch:writable <@NAM_LV2_ID@#model>, <@NAM_LV2_ID@#controls>;
+	patch:writable <@NAM_LV2_ID@#model>, <https://github.com/TreeFallSound/pi-stomp/ns#portDescriptions>;
 
 	# Control
 	lv2:port [

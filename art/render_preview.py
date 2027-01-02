@@ -11,7 +11,8 @@ K = lambda n: dict(name=n, min=0, max=10); S = lambda n, *p: dict(name=n, positi
 cases = [("Plexi 5 knob.pnam", [K("Gain"), K("Bass"), K("Middle"), K("Treble"), S("Bright", "Off", "On")], [.8, .3, .6, .25, 1]),
          ("High Gain Head.pnam", [K("Gain"), K("Bass"), K("Middle"), K("Treble"), K("Presence"), K("Resonance Depth"), S("Channel", "Clean", "Crunch", "Lead"), K("Master Volume")], [.7, .5, .35, .6, .45, .5, .5, .3]),
          ("Light Brown Crunchy.nam", [], [])]
-cases = [(*cases[1], True), ("Mesa Mark IIC+ Lead, V30 cab, Treble 7, Presence 6, bright on.pnam", *cases[0][1:], False)]
+ports = lambda controls, resizable: {**{f"control_{i}": None for i in range(1, 9)}, **{f"control_{i}": c for i, c in enumerate(controls, 1)}, **({} if resizable else {"quality_scale": None})}
+cases = [(cases[1][0], ports(cases[1][1], True), cases[1][2]), ("Mesa Mark IIC+ Lead, V30 cab, Treble 7, Presence 6, bright on.pnam", ports(cases[0][1], False), cases[0][2])]
 html = f"""<!doctype html><meta charset=utf8><link rel=stylesheet href="{(M/'css/main.css').as_uri()}"><link rel=stylesheet href="{(M/'css/pedals.css').as_uri()}"><style>{css}
 body{{background:#3a3a3a!important;margin:0;overflow:hidden}} .slot{{position:absolute;left:40px}}</style>
 <script src="{(M/'js/lib/jquery-1.9.1.min.js').as_uri()}"></script><script src="{(M/'js/lib/mustache.js').as_uri()}"></script><body><script>
@@ -23,7 +24,7 @@ cases.forEach(function(c,n){{
  icon.find('.mod-knob-image').css('background-position',-25*100+'px 0')
  var data={{}}, ev=function(e){{e.data=data;e.icon=icon;e.settings=$('<div>');js(e)}}
  ev({{type:'start',ports:[],parameters:[]}})
- ev({{type:'change',uri:'x#controls',value:JSON.stringify({{resizable:c[3],controls:c[1]}})}})
+ ev({{type:'change',uri:'x#portDescriptions',value:JSON.stringify(c[1])}})
  c[2].forEach(function(v,i){{ev({{type:'change',symbol:'control_'+(i+1),value:v}});icon.find('[mod-port-symbol=control_'+(i+1)+']').css('background-position',-Math.round(v*49)*56+'px 0')}})
 }})</script>"""
 (O/"t.html").write_text(html)
