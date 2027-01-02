@@ -1,10 +1,9 @@
 function (event) {
-    // The plugin describes the loaded model as JSON. "resizable" means it holds both Full and Lite.
-    // {"resizable": true, "controls": [{"name": "Gain", "min": 0, "max": 10}, {"name": "Bright", "positions": ["Off", "On"]}]}
+    // The plugin describes its ports for the loaded model, as JSON: docs/port-descriptions.md in TreeFallSound/pi-stomp
     var data = event.data
 
     function show(i) {
-        var spec = data.specs[i], value = data.values[i], text = ''
+        var spec = data.ports['control_' + (i + 1)], value = data.values[i], text = ''
         var control = event.icon.find('[data-control=' + i + ']')
         // The same control in the gear menu, which mod-ui builds from the port's own name and 0-1 range.
         var port = '[mod-port-symbol=control_' + (i + 1) + ']'
@@ -27,13 +26,12 @@ function (event) {
     }
 
     function set(item) {
-        if (item.uri && /#controls$/.test(item.uri)) {
-            var model = {}
-            try { model = JSON.parse(item.value) || {} } catch (e) {}
-            data.specs = model.controls || []
-            event.icon.find('.nam-row-end').toggleClass('unused', !model.resizable)
-            event.settings.find('[mod-role=input-control-port][mod-port-symbol=quality_scale]').closest('.mod-enumerated').toggle(!!model.resizable)
-            event.icon.find('.mod-enumerated').toggleClass('short', !!model.resizable)
+        if (item.uri && /#portDescriptions$/.test(item.uri)) {
+            try { data.ports = JSON.parse(item.value) } catch (e) { return }
+            var resizable = data.ports.quality_scale !== null
+            event.icon.find('.nam-row-end').toggleClass('unused', !resizable)
+            event.settings.find('[mod-role=input-control-port][mod-port-symbol=quality_scale]').closest('.mod-enumerated').toggle(resizable)
+            event.icon.find('.mod-enumerated').toggleClass('short', resizable)
             for (var i = 0; i < 8; i++) show(i)
         } else if (item.symbol && item.symbol.indexOf('control_') === 0) {
             var index = parseInt(item.symbol.substr(8)) - 1
@@ -44,8 +42,8 @@ function (event) {
 
     if (event.type === 'start') {
         // The JSON itself is not for players.
-        event.settings.find('[mod-role=input-parameter][mod-parameter-uri$="#controls"]').closest('.mod-string').hide()
-        data.specs = []
+        event.settings.find('[mod-role=input-parameter][mod-parameter-uri$="#portDescriptions"]').closest('.mod-string').hide()
+        data.ports = {}
         data.values = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
         for (var i = 0; i < 8; i++) show(i)
         event.ports.forEach(set)

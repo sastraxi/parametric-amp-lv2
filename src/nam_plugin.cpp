@@ -20,29 +20,39 @@ namespace NAM {
 		return model.is_object() && model.contains("format") && model["format"] == "pnam";
 	}
 
-	// Format documented in resources/modgui/script.js
-	static std::string describe_model(NeuralAudio::NeuralModel& model)
+	// Format: docs/port-descriptions.md in TreeFallSound/pi-stomp
+	static std::string describe_ports(NeuralAudio::NeuralModel* model)
 	{
-		auto controls = nlohmann::json::array();
+		nlohmann::json ports;
 
-		if (auto* parametric = dynamic_cast<NeuralAudio::ParametricModel*>(&model))
+		for (size_t i = 1; i <= MAX_CONTROLS; i++)
+			ports["control_" + std::to_string(i)] = nullptr;
+
+		if (!model || !model->HasQualityScaling())
+			ports["quality_scale"] = nullptr;
+
+		if (auto* parametric = dynamic_cast<NeuralAudio::ParametricModel*>(model))
 		{
+			size_t i = 0;
+
 			for (const auto& spec : parametric->GetControls())
 			{
-				if (controls.size() == MAX_CONTROLS)
+				if (i++ == MAX_CONTROLS)
 					break;
 
+				auto& port = ports["control_" + std::to_string(i)];
+
 				if (spec.IsSwitch())
-					controls.push_back({{"name", spec.name}, {"positions", spec.positions}});
+					port = {{"name", spec.name}, {"positions", spec.positions}};
 				else
-					controls.push_back({{"name", spec.name}, {"min", spec.minimum}, {"max", spec.maximum}});
+					port = {{"name", spec.name}, {"min", spec.minimum}, {"max", spec.maximum}};
 			}
 		}
 
-		return nlohmann::json({{"resizable", model.HasQualityScaling()}, {"controls", controls}}).dump();
+		return ports.dump();
 	}
 
-	Plugin::Plugin()
+	Plugin::Plugin() : noModelDescription(describe_ports(nullptr))
 	{
 		// prevent allocations on the audio thread
 		currentModelPath.reserve(MAX_FILE_NAME + 1);
@@ -125,7 +135,7 @@ namespace NAM {
 		uris.units_frame = map->map(map->handle, LV2_UNITS__frame);
 
 		uris.model_Path = map->map(map->handle, MODEL_URI);
-		uris.model_Controls = map->map(map->handle, CONTROLS_URI);
+		uris.port_Descriptions = map->map(map->handle, PORT_DESCRIPTIONS_URI);
 
 		if (options != nullptr)
 			options_set(this, options);
@@ -186,7 +196,7 @@ namespace NAM {
 							response.prepared = new NeuralAudio::PreparedControls(response.parametric->MakePreparedControls());
 						}
 
-						response.description = new std::string(describe_model(*model));
+						response.description = new std::string(describe_ports(model));
 
 						memcpy(response.path, msg->path, pathlen);
 					}
@@ -691,14 +701,14 @@ namespace NAM {
 
 	void Plugin::write_description()
 	{
-		const std::string_view text = description ? std::string_view(*description) : std::string_view("{}");
+		const std::string& text = description ? *description : noModelDescription;
 		LV2_Atom_Forge_Frame frame;
 
 		lv2_atom_forge_frame_time(&atom_forge, 0);
 		lv2_atom_forge_object(&atom_forge, &frame, 0, uris.patch_Set);
 
 		lv2_atom_forge_key(&atom_forge, uris.patch_property);
-		lv2_atom_forge_urid(&atom_forge, uris.model_Controls);
+		lv2_atom_forge_urid(&atom_forge, uris.port_Descriptions);
 		lv2_atom_forge_key(&atom_forge, uris.patch_value);
 		lv2_atom_forge_string(&atom_forge, text.data(), (uint32_t)text.length());
 

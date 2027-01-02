@@ -40,7 +40,7 @@ python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; 
 | `src/nam_lv2.cpp` | LV2 entry points |
 | `deps/NeuralAudio/deps/NeuralAmpModelerCore/tools/a53_kernel.py` | Generates the Pi 3 kernels; its docstring says what the CPU can and cannot do at once |
 | `resources/*.ttl.in` | What hosts read: ports, properties, plugin ID. CMake fills them in |
-| `resources/modgui/` | The pedal in mod-ui. `script.js` names the knobs |
+| `resources/modgui/` | The pedal in mod-ui. `script.js` names the knobs, from the port descriptions we publish (format: `docs/port-descriptions.md` in pi-stomp) |
 | `art/` | Generates the pedal images from `art/original/` |
 
 ## To do
@@ -48,7 +48,6 @@ python3 art/render_preview.py <mod-ui>           # writes art/preview/shot.png; 
 - Offer the `a53-kernel` branches of our engine and NAM Core forks to DLC86, and go back to his repos if he takes them.
 - Handle 96 kHz. The engine does not correct the sample rate of parametric models.
 - Measure CPU on a Pi 4, and again on a Pi 5: the smaller history buffers are only measured on a Pi 3A+. Before them, the 5153 model took 5% of a 64-frame block on a Pi 5 holding still and 7% with every knob sweeping.
-- Show the model's knob names on pi-Stomp's LCD, which still says "Control 1".
 - Give `.pnam` its own file type in mod-ui.
 - Rework the GitHub workflows, which still follow upstream's releases.
 
